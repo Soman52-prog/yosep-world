@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#ffd84d">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="요셉 월드">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<title>백요셉 월드</title>
+<link rel="icon" href="assets/faces/dandelion.webp">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- 메인 메뉴 -->
+  <section id="screen-menu" class="screen active">
+    <header class="hero">
+      <img class="logo-face" src="assets/faces/dandelion.webp" alt="요셉">
+      <div class="hero-txt">
+        <h1 class="title"><span>백요셉</span> <span>월드</span></h1>
+        <div class="hero-chips"><button id="btn-nick" class="nick-chip">👤 <b id="nick-label">닉네임</b> 🔒</button><button id="btn-install" class="nick-chip install-chip" hidden>📲 바탕화면에 추가</button></div>
+      </div>
+      <button id="btn-mute" class="icon-btn" aria-label="소리 켜기/끄기">🔊</button>
+    </header>
+    <div class="mode-tabs" id="mode-tabs">
+      <button data-mode="solo" class="active">🎮 혼자 하기 <small id="cnt-solo"></small></button>
+      <button data-mode="multi">👥 같이 하기 <small id="cnt-multi"></small></button>
+    </div>
+    <div id="game-list" class="game-grid"></div>
+    <div id="multi-list" class="game-grid" hidden></div>
+    <p class="foot">링크는 친구들끼리만 공유해 주세요 🤫</p>
+  </section>
+
+  <!-- 랭킹 -->
+  <section id="screen-rank" class="screen">
+    <h2 class="rank-title">🏆 랭킹</h2>
+    <div id="rank-mode" class="rank-mode"></div>
+    <div id="rank-tabs" class="rank-tabs"></div>
+    <div id="rank-body" class="rank-body"></div>
+  </section>
+
+  <!-- 하단 탭 -->
+  <nav id="tabbar">
+    <button data-tab="menu" class="active"><span>🎮</span>게임</button>
+    <button data-tab="rank"><span>🏆</span>랭킹</button>
+  </nav>
+
+  <!-- 게임 화면 -->
+  <section id="screen-game" class="screen">
+    <div id="game-root"></div>
+    <button id="btn-quit" class="quit" aria-label="메뉴로">✕</button>
+    <div id="result" class="result" hidden></div>
+  </section>
+
+  <!-- 닉네임 입력 -->
+  <div id="modal-nick" class="modal" hidden>
+    <form class="modal-card" id="form-nick">
+      <img src="assets/faces/mouth_open.webp" alt="">
+      <h3>닉네임을 정해줘!</h3>
+      <p>랭킹에 이 이름으로 올라가요 (최대 12자)</p>
+      <input id="input-nick" maxlength="12" autocomplete="off" placeholder="한글·영어·숫자만" required>
+      <button type="submit" class="btn-big">시작하기</button>
+      <button type="button" id="btn-nick-cancel" class="btn-ghost" hidden>취소</button>
+      <button type="button" id="btn-nick-restore" class="btn-link">🔑 이미 닉네임 있어요 (다른 브라우저·폰에서 쓰던 이름)</button>
+    </form>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/leaderboard.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/games/wake.js"></script>
+<script src="js/games/whack.js"></script>
+<script src="js/games/feed.js"></script>
+<script src="js/games/run.js"></script>
+<script src="js/games/penalty.js"></script>
+<script src="js/games/react.js"></script>
+<script src="js/games/mission.js"></script>
+<script src="js/games/flappy.js"></script>
+<script src="js/games/memory.js"></script>
+<script src="js/games/dodge.js"></script>
+<script src="js/games/stairs.js"></script>
+<script src="js/games/hoop.js"></script>
+<script src="js/net.js"></script>
+<script src="js/multi/lobby.js"></script>
+<script src="js/multi/bomb.js"></script>
+<script src="js/multi/tug.js"></script>
+<script src="js/multi/raid.js"></script>
+<script src="js/multi/defuse.js"></script>
+<script src="js/multi/guard.js"></script>
+<script src="js/multi/spot.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
