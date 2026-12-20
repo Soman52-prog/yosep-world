@@ -14,7 +14,7 @@
     root.innerHTML = `<div class="mp"><div class="mp-lobby"></div><div class="mp-game"></div></div>`;
     const elLobby = root.querySelector('.mp-lobby');
     const elGame = root.querySelector('.mp-game');
-    let view = null, viewRound = -1, destroyed = false, lastRoom = null, gone = false;
+    let view = null, viewRound = -1, destroyed = false, lastRoom = null, gone = false, overRound = -1;
 
     const net = Net.open(code, me, onRoom);
     const ctx = {
@@ -73,6 +73,8 @@
       }
       lastRoom = room;
       const inGame = room.state === 'play' || room.state === 'over';
+      // 한 판 끝 → 요셉 모험 미션('같이 하기 1판') 반영
+      if (room.state === 'over' && overRound !== room.round) { overRound = room.round; if (window.Adv) Adv.onMulti(opt.game); }
       Sound.music(inGame ? opt.game : 'lobby');
       if (inGame) {
         if (!view || viewRound !== room.round) {

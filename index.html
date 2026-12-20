@@ -46,9 +46,25 @@
     <div id="rank-body" class="rank-body"></div>
   </section>
 
+  <!-- 모험 (방치형 RPG) -->
+  <section id="screen-adv" class="screen">
+    <div class="adv-top">
+      <div class="adv-line"><div id="adv-stage" class="adv-stage"></div><div id="adv-power" class="adv-power"></div></div>
+      <div class="adv-line"><div id="adv-zone" class="adv-zone"></div><div id="adv-money" class="adv-money"></div></div>
+    </div>
+    <div class="adv-battle"><div id="adv-canvas-host" class="adv-canvas"></div><button id="adv-challenge" class="adv-challenge" hidden>🔥 다시 도전!</button></div>
+    <div id="adv-tabs" class="adv-tabs">
+      <button data-p="up" class="active">⚔️ 강화</button>
+      <button data-p="gear">🎒 장비</button>
+      <button data-p="mission">🎯 미션<i hidden></i></button>
+    </div>
+    <div id="adv-panel" class="adv-panel"></div>
+  </section>
+
   <!-- 하단 탭 -->
   <nav id="tabbar">
     <button data-tab="menu" class="active"><span>🎮</span>게임</button>
+    <button data-tab="adv"><span>⚔️</span>모험<i id="tab-adv-dot" class="tab-dot" hidden></i></button>
     <button data-tab="rank"><span>🏆</span>랭킹</button>
   </nav>
 
@@ -97,6 +113,10 @@
 <script src="js/multi/defuse.js"></script>
 <script src="js/multi/guard.js"></script>
 <script src="js/multi/spot.js"></script>
+<script src="js/adv/data.js"></script>
+<script src="js/adv/engine.js"></script>
+<script src="js/adv/store.js"></script>
 <script src="js/main.js"></script>
+<script src="js/adv/ui.js"></script>
 </body>
 </html>

@@ -4,6 +4,9 @@
 (function () {
   const BASE_IDS = ['wake', 'whack', 'feed', 'run', 'penalty', 'react', 'mission', 'flappy', 'memory', 'dodge', 'stairs', 'hoop'];
   const GAME_IDS = BASE_IDS.concat(BASE_IDS.map((g) => g + '_h'));     // 하드모드 기록은 '_h' 칸
+  // 요셉 월드 밖의 게임(요셉으로 살기 = life). 기록은 같은 서버에 저장하지만 종합 순위에는 안 들어감
+  const EXTRA_IDS = ['life', 'adv'];      // adv = 요셉 모험 최고 스테이지
+  const ALL_IDS = GAME_IDS.concat(EXTRA_IDS);
   const MAX_SCORE = { wake: 1500, wake_h: 1500 };           // 깨우기만 한도: 10초에 1500번(1초 150번). 서버 규칙과 같은 숫자로
   const MIN_SCORE = { react: 100, mission: 3000, react_h: 100, mission_h: 3000 };            // 사람이 낼 수 없는 기록은 거부
   const LOWER = { react: true, mission: true, react_h: true, mission_h: true };               // 낮을수록 좋은 게임 (반응속도 ms)
@@ -74,7 +77,7 @@
         // 아직 주인이 없지만 랭킹에 예전 기록이 있는 이름 → 그 기록을 남긴 폰에서만 차지 가능
         if (!usedHere(name)) {
           const k = encodeURIComponent(nameKey(name));
-          const olds = await Promise.all(GAME_IDS.map((g) => fetch(url(`${SCORES}/${g}/${k}`)).then((x) => x.json()).catch(() => null)));
+          const olds = await Promise.all(ALL_IDS.map((g) => fetch(url(`${SCORES}/${g}/${k}`)).then((x) => x.json()).catch(() => null)));
           if (olds.some((v) => v && typeof v.score === 'number')) return 'taken';
         }
         const r = await fetch(url(p), {
@@ -98,7 +101,7 @@
       async mine(name) {
         const k = encodeURIComponent(nameKey(name));
         const out = {};
-        await Promise.all(GAME_IDS.map((g) => fetch(url(`${SCORES}/${g}/${k}`)).then((x) => x.json()).then((v) => { if (v && typeof v.score === 'number') out[g] = v.score; }).catch(() => {})));
+        await Promise.all(ALL_IDS.map((g) => fetch(url(`${SCORES}/${g}/${k}`)).then((x) => x.json()).then((v) => { if (v && typeof v.score === 'number') out[g] = v.score; }).catch(() => {})));
         return out;
       }
     };
@@ -201,7 +204,7 @@
     async submitScore(game, name, score) {
       name = cleanName(name);
       score = Math.floor(Number(score));
-      if (!name || !GAME_IDS.includes(game) || !isFinite(score) || score < 0 || score > (MAX_SCORE[game] || Number.MAX_SAFE_INTEGER) || (score > 0 && score < (MIN_SCORE[game] || 0))) {
+      if (!name || !ALL_IDS.includes(game) || !isFinite(score) || score < 0 || score > (MAX_SCORE[game] || Number.MAX_SAFE_INTEGER) || (score > 0 && score < (MIN_SCORE[game] || 0))) {
         return { ok: false, isNewBest: false, prevBest: 0, rank: null };
       }
       const prevBest = LB.localBest(game, name);

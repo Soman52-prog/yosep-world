@@ -26,6 +26,7 @@
     document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
     if (name === 'menu') renderMenu();
     if (name === 'rank') renderRank();
+    if (name === 'adv' && window.Adv) Adv.show();
   }
 
   // ---------- 메뉴 ----------
@@ -103,7 +104,7 @@
 
   // ---------- 랭킹 ----------
   function renderRank() {
-    const tabs = [['overall', '🏆 종합']].concat(ORDER.map((id) => [id, Games[id].short]));
+    const tabs = [['overall', '🏆 종합'], ['adv', '⚔️ 모험']].concat(ORDER.map((id) => [id, Games[id].short]));
     const tabsEl = $('#rank-tabs');
     tabsEl.innerHTML = tabs.map(([id, t]) => `<button data-rt="${id}" class="${id === rankTab ? 'active' : ''}">${t}</button>`).join('');
     const act = tabsEl.querySelector('.active');
@@ -114,7 +115,7 @@
     // 게임 탭이면 보통 / 🔥하드 전환 버튼
     let sw = $('#rank-sw');
     if (!sw) { sw = document.createElement('div'); sw.id = 'rank-sw'; sw.className = 'rank-mode-sw'; body.parentNode.insertBefore(sw, body); }
-    sw.hidden = rankTab === 'overall';
+    sw.hidden = rankTab === 'overall' || rankTab === 'adv';
     sw.innerHTML = `<button data-rh="0" class="${rankHard ? '' : 'active'}">보통</button><button data-rh="1" class="${rankHard ? 'active' : ''}">🔥 하드</button>`;
     const isMe = (n) => !!nick && LB.cleanName(n).toLowerCase() === nick.toLowerCase();
     const row = (i, name, val) => `<div class="row${isMe(name) ? ' me' : ''}"><div class="m"><span class="no">${i + 1}</span></div><div class="n">${esc(name)}${isMe(name) ? ' <small>나</small>' : ''}</div><div class="s">${val}</div></div>`;
@@ -133,7 +134,9 @@
       else if (mi < 0 && nick) html += `<p class="rank-note mine">아직 ${esc(nick)}의 기록이 없어요 — 한 판 해서 이름을 올려봐!</p>`;
       body.innerHTML = html;
     }
-    if (rankTab === 'overall') {
+    if (rankTab === 'adv') {
+      LB.getTop('adv', 1000).then((list) => draw(list, (e) => `${e.score}스테이지`, '⚔️ 요셉 모험 · 최고 클리어 스테이지', 'adv')).catch(() => {});
+    } else if (rankTab === 'overall') {
       LB.getOverall().then((list) => draw(list, (e) => `${e.points}점`, '게임별 순위 점수 합계 (보통·하드 각각 1등 10점 ~ 10등 1점)', 'overall')).catch(() => {});
     } else {
       const base = rankTab, id = rankHard ? base + '_h' : base;
@@ -267,6 +270,7 @@
       if (res === 'wrong') return say('코드가 이 닉네임 것이 아니에요');
       if (res === 'offline') return say('인터넷 연결을 확인하고 다시 해줘');
       nick = n;
+      if (window.Adv) Adv.reload();
       try { localStorage.setItem(NICK_KEY, nick); } catch (x) {}
       m.remove();
       $('#modal-nick').hidden = true;
@@ -556,6 +560,15 @@
       </div></div>`;
     res.hidden = false;
     countUp(res.querySelector('.res-score .num'), id, score);
+    // 요셉 모험 보상 (모험 능력치는 점수·랭킹과 상관없음)
+    const adv = window.Adv ? Adv.onGame({ id, base: baseOf(id), hard, score, prev, isBest, lower: LB.lowerIsBetter(id) }) : null;
+    if (adv) {
+      const line = document.createElement('div');
+      line.className = 'res-adv';
+      line.innerHTML = (adv.limit ? '⚔️ 오늘 판 보상은 다 받았어요 (20판)' : `⚔️ 모험 보상 <b>🪙 +${adv.coinsTxt}</b>${isBest ? ' <small>신기록 2배!</small>' : ''}`) +
+        (adv.done.length ? `<div class="res-adv-m">🎯 미션 완료! ${esc(adv.done[0])}${adv.done.length > 1 ? ` 외 ${adv.done.length - 1}개` : ''} <small>모험 탭에서 받기</small></div>` : '');
+      res.querySelector('.res-actions').before(line);
+    }
     if (isBest) { setTimeout(() => Kit.confetti(res), 350); Kit.vibrate([40, 40, 80]); }
     $('#res-retry').onclick = () => play(baseOf(id), true, hard);
     $('#res-menu').onclick = () => showScreen('menu');
