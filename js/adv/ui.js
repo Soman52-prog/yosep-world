@@ -23,7 +23,8 @@
   }
   const soloCount = () => soloGames().length || 12;
 
-  let st = null, ready = false, panel = 'up', lastTick = 0, offlineMsg = null;
+  let st = null, ready = false, sheet = null, upMode = 1, lastTick = 0, offlineMsg = null;
+  try { upMode = +localStorage.getItem('yoseph_adv_upmode') || 1; } catch (e) {}
   let imgs = {};
   const HERO = { idle: 'smug_filter', hurt: 'squish_hands', win: 'river_cheer' };
 
@@ -63,7 +64,7 @@
       const en = E.enemyOf(st.stage, st.b.idx);
       AdvBattle.event(e, { num, icon: lastIcon || en.icon });
     }
-    if (e.t === 'kill') { if (vis) topBar(); }
+    if (e.t === 'kill') { if (vis) { topBar(); upRefresh(); } }
     else if (e.t === 'clear') { if (vis) { Sound.good(); if (e.stage % 10 === 0) Sound.win(); topBar(); } badge(); }
     else if (e.t === 'fail') { if (vis) { Sound.bad(); topBar(); } }
     else if (e.t === 'retry') { if (vis) topBar(); }
@@ -73,12 +74,12 @@
   // ---------- 화면 ----------
   const isActive = () => { const el = $('#screen-adv'); return el && el.classList.contains('active'); };
   function show() {
-    if (!ready) { $('#adv-panel').innerHTML = '<p class="empty">불러오는 중…</p>'; return; }
+    if (!ready) { $('#adv-up').innerHTML = '<p class="empty">불러오는 중…</p>'; return; }
     E.refresh(st, Date.now(), Leaderboard.uid(), soloGames());
     render();
     if (offlineMsg) showOffline();
   }
-  function render() { topBar(); tabs(); renderPanel(); }
+  function render() { topBar(); renderUp(); renderPanel(); }
 
   function topBar() {
     if (!st) return;
@@ -90,12 +91,13 @@
     const ch = $('#adv-challenge');
     ch.hidden = !st.farm;
   }
-  function tabs() {
-    const n = E.claimable(st, soloCount());
-    document.querySelectorAll('#adv-tabs button').forEach((b) => {
-      b.classList.toggle('active', b.dataset.p === panel);
-      if (b.dataset.p === 'mission') b.querySelector('i').hidden = !n;
-    });
+  // 아래 버튼 3개(장비·뽑기·미션)의 숫자 배지
+  function dock() {
+    const set = (k, v) => { const i = $(`#adv-dock [data-sheet="${k}"] i`); if (i) { i.hidden = !v; i.textContent = v || ''; } };
+    set('gear', fuseCount());
+    set('gacha', st.tickets);
+    set('mission', E.claimable(st, soloCount()));
+    document.querySelectorAll('#adv-dock button').forEach((b) => b.classList.toggle('active', b.dataset.sheet === sheet));
   }
   function badge() {
     const dot = $('#tab-adv-dot');
@@ -103,23 +105,84 @@
     dot.hidden = !(E.claimable(st, soloCount()) > 0 || offlineMsg);
   }
 
+  // 열린 창(장비·뽑기·미션) 다시 그리기 + 강화 바·배지
+  const SHEET_T = { gear: '🎒 장비', gacha: '🎁 장비 뽑기', mission: '🎯 미션' };
   function renderPanel() {
-    const el = $('#adv-panel');
-    if (!el || !st) return;
-    if (panel === 'up') el.innerHTML = upHtml();
-    else if (panel === 'gear') el.innerHTML = gearHtml();
-    else el.innerHTML = missionHtml();
-    tabs(); badge();
+    if (!st) return;
+    upRefresh();
+    const el = $('#adv-sheet .sh-body');
+    if (el && sheet) {
+      const top = el.scrollTop;
+      el.innerHTML = sheet === 'gear' ? gearHtml() : sheet === 'gacha' ? gachaHtml() : missionHtml();
+      el.scrollTop = top;
+    }
+    dock(); badge();
+  }
+  function openSheet(k) {
+    closeSheet(true);
+    sheet = k;
+    const m = document.createElement('div');
+    m.id = 'adv-sheet';
+    m.className = 'sheet-wrap';
+    m.innerHTML = `<div class="sheet"><div class="sh-head"><i class="sh-grab"></i><b>${SHEET_T[k]}</b><button class="sh-x" aria-label="닫기">✕</button></div><div class="sh-body"></div></div>`;
+    // 아래 버튼 줄(장비·뽑기·미션) 바로 위까지만 덮어서, 버튼으로 바로 다른 창으로 바꿀 수 있게
+    const dk = $('#adv-dock'), app = $('#app');
+    if (dk && dk.offsetParent) { const gap = app.getBoundingClientRect().bottom - dk.getBoundingClientRect().top; m.style.bottom = Math.max(0, gap) + 'px'; m.classList.add('above-dock'); }
+    app.appendChild(m);
+    renderPanel();
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('.sh-x')) closeSheet(); });
+    // 손잡이를 아래로 끌면 닫힘
+    const head = m.querySelector('.sh-head'), card = m.querySelector('.sheet');
+    let y0 = null;
+    head.addEventListener('pointerdown', (e) => { if (e.target.closest('.sh-x')) return; y0 = e.clientY; head.setPointerCapture(e.pointerId); });
+    head.addEventListener('pointermove', (e) => { if (y0 != null) card.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; });
+    head.addEventListener('pointerup', (e) => { if (y0 == null) return; const d = e.clientY - y0; y0 = null; if (d > 80) closeSheet(); else card.style.transform = ''; });
+  }
+  function closeSheet(now) {
+    const m = $('#adv-sheet');
+    sheet = null;
+    if (m) {
+      if (now) m.remove();
+      else { m.classList.add('out'); setTimeout(() => m.remove(), 180); }
+    }
+    if (st) dock();
   }
 
-  function upHtml() {
+  // ---------- 빠른 강화 바 (전투 아래 늘 보임) ----------
+  // upMode: 1 / 10 / 0(최대)
+  function plan(k) {
+    const S2 = E.STATS[k];
+    let l = st.lv[k], coins = st.coins, n = 0, cost = 0;
+    const want = upMode || 9999;
+    while (n < want && l < S2.max) {
+      const c = E.statCost(k, l);
+      if (c > coins) break;
+      coins -= c; cost += c; l++; n++;
+    }
+    if (!n) cost = l < S2.max ? E.statCost(k, l) : 0;
+    return { n, cost, max: st.lv[k] >= S2.max };
+  }
+  function renderUp() {
+    const el = $('#adv-up');
+    if (!el || !st) return;
+    el.innerHTML = `<div class="up-grid">${Object.keys(E.STATS).map((k) => `<button class="adv-buy up-${k}" data-up="${k}"><span class="ub-ic">${E.STATS[k].icon}</span><span class="ub-main"><b>${E.STATS[k].name} <small></small></b><span class="ub-val"></span></span><span class="ub-cost"></span></button>`).join('')}</div>
+      <div class="up-mode">${[[1, 'x1'], [10, 'x10'], [0, '최대']].map(([v, t]) => `<button data-um="${v}" class="${upMode === v ? 'active' : ''}">${t}</button>`).join('')}<span>꾹 누르면 연속 강화</span></div>`;
+    upRefresh();
+  }
+  // DOM을 갈아끼우지 않고 글자·상태만 바꿈 (누르는 도중에도 안 끊기게)
+  function upRefresh() {
+    const el = $('#adv-up');
+    if (!el || !st || !el.querySelector('.up-grid')) return;
     const t = E.stats(st);
     const val = { atk: num(t.atk), hp: num(t.hp), spd: `${t.spd.toFixed(2)}회/초`, crit: pct(t.crit) };
-    return `<div class="adv-list">` + Object.keys(E.STATS).map((k) => {
-      const S2 = E.STATS[k], l = st.lv[k], max = l >= S2.max, c = E.statCost(k, l);
-      return `<div class="adv-row"><div class="ar-ic">${S2.icon}</div><div class="ar-main"><b>${S2.name}</b> <small>Lv.${l}</small><div class="ar-sub">${val[k]}</div></div>
-        <button class="adv-buy" data-up="${k}" ${max || st.coins < c ? 'disabled' : ''}>${max ? 'MAX' : `💰 ${num(c)}`}</button></div>`;
-    }).join('') + `</div><p class="adv-tip">💡 버튼을 꾹 누르면 연속으로 올라가요 · 💰 코인은 싸우거나 미니게임을 하면 생겨요</p>`;
+    for (const k of Object.keys(E.STATS)) {
+      const b = el.querySelector(`[data-up="${k}"]`), p = plan(k);
+      b.querySelector('small').textContent = `Lv.${st.lv[k]}`;
+      b.querySelector('.ub-val').textContent = val[k];
+      b.querySelector('.ub-cost').innerHTML = p.max ? 'MAX' : `💰${num(p.cost)}${p.n > 1 ? `<i>+${p.n}</i>` : ''}`;
+      const off = p.max || !p.n;
+      if (b.disabled !== off) b.disabled = off;
+    }
   }
 
   function gname(it) { return `${D.gear[it.slot].icon} ${it.name}${it.plus ? ` +${it.plus}` : ''}`; }
@@ -145,12 +208,19 @@
     }).join('');
     const sw = `<div class="gview"><button data-gv="bag" class="${gearView === 'bag' ? 'active' : ''}">🎒 가방 ${st.inv.length}/${E.N.invMax}</button><button data-gv="fuse" class="${gearView === 'fuse' ? 'active' : ''}">🔮 합성${fuseCount() ? ` <i>${fuseCount()}</i>` : ''}</button></div>`;
     if (gearView === 'fuse') return `<div class="gslots">${slots}</div>${sw}${fuseHtml()}`;
+    const full = st.inv.length >= E.N.invMax;
     const inv = st.inv.slice().sort((a, b) => b.grade - a.grade || b.plus - a.plus || a.slot.localeCompare(b.slot));
     const eq = new Set(E.SLOTS.map((k) => st.gear[k]));
     const cells = inv.map((it) => `<button class="gcell g${it.grade}${eq.has(it.id) ? ' on' : ''}" data-item="${it.id}" style="--gc:${D.grades[it.grade].color}">${D.gear[it.slot].icon}<small>${it.plus ? '+' + it.plus : ''}</small></button>`).join('');
-    return `<div class="gslots">${slots}</div>${gachaBox()}${sw}
-      <div class="ginv-head"><span></span><button class="btn-ghost adv-dis-low">일반·희귀 한 번에 분해</button></div>
-      <div class="ginv">${cells || '<p class="empty">아직 장비가 없어요. 위에서 뽑아봐요!</p>'}</div>`;
+    return `<div class="gslots">${slots}</div>${sw}
+      <div class="ginv-head"><span class="${full ? 'full' : ''}">${full ? '가방이 꽉 찼어요!' : '눌러서 장착·강화·분해'}</span><button class="btn-ghost adv-dis-low">일반·희귀 한 번에 분해</button></div>
+      <div class="ginv">${cells || '<p class="empty">아직 장비가 없어요. 🎁 뽑기에서 뽑아봐요!</p>'}</div>`;
+  }
+  function gachaHtml() {
+    const recent = st.inv.slice().sort((a, b) => b.id - a.id).slice(0, 5);
+    return `${gachaBox()}
+      ${recent.length ? `<div class="g-recent"><small>최근에 얻은 장비</small><div>${recent.map((it) => `<button class="gcell g${it.grade}" data-item="${it.id}" style="--gc:${D.grades[it.grade].color}">${D.gear[it.slot].icon}<small>${it.plus ? '+' + it.plus : ''}</small></button>`).join('')}</div></div>` : ''}
+      <p class="adv-tip">가방 ${st.inv.length}/${E.N.invMax} · 같은 장비 3개는 🎒 장비 → 🔮 합성에서 한 단계 위로!</p>`;
   }
   // 합성할 수 있는 묶음 수
   function fuseCount() {
@@ -257,14 +327,16 @@
   // ---------- 버튼 ----------
   document.addEventListener('click', (e) => {
     const scr = $('#screen-adv');
-    if (!scr || !scr.contains(e.target) || !st) return;
-    const tb = e.target.closest('#adv-tabs button');
-    if (tb) { panel = tb.dataset.p; Sound.pop(); renderPanel(); $('#adv-panel').scrollTop = 0; return; }
+    if (!scr || !st || !(scr.contains(e.target) || e.target.closest('#adv-sheet'))) return;
+    const db = e.target.closest('#adv-dock [data-sheet]');
+    if (db) { Sound.pop(); if (sheet === db.dataset.sheet) closeSheet(); else openSheet(db.dataset.sheet); return; }
+    const um = e.target.closest('[data-um]');
+    if (um) { upMode = +um.dataset.um; try { localStorage.setItem('yoseph_adv_upmode', upMode); } catch (e2) {} Sound.pop(); document.querySelectorAll('#adv-up [data-um]').forEach((b) => b.classList.toggle('active', +b.dataset.um === upMode)); upRefresh(); return; }
     if (e.target.closest('#adv-challenge')) { if (E.challenge(st)) { Sound.go(); S.touch(); topBar(); } return; }
     const roll = e.target.closest('.adv-roll');
     if (roll) { doRoll(+roll.dataset.roll); return; }
     const gv = e.target.closest('[data-gv]');
-    if (gv) { gearView = gv.dataset.gv; Sound.pop(); renderPanel(); const sw = $('#adv-panel .gview'); if (sw) sw.scrollIntoView({ block: 'nearest' }); return; }
+    if (gv) { gearView = gv.dataset.gv; Sound.pop(); renderPanel(); return; }
     if (e.target.closest('[data-rates]')) { showRates(); return; }
     const fz = e.target.closest('[data-fuse]');
     if (fz) { const [sl, g] = fz.dataset.fuse.split(':'); doFuse(sl, +g); return; }
@@ -283,13 +355,20 @@
       if (r) { Sound.gold(); Kit.vibrate(20); const b = cl.getBoundingClientRect(), ar = scr.getBoundingClientRect(); Kit.pop(scr, b.left - ar.left, b.top - ar.top, rew(r), { size: 20, color: '#ffd84d' }); S.touch(); S.flush(true); renderPanel(); topBar(); }
       return;
     }
-    if (e.target.closest('.adv-go')) { const tab = document.querySelector('#tabbar [data-tab="menu"]'); if (tab) tab.click(); }
+    if (e.target.closest('.adv-go')) { closeSheet(true); const tab = document.querySelector('#tabbar [data-tab="menu"]'); if (tab) tab.click(); }
   });
   // 능력치 버튼: 꾹 누르면 연속
   let holdT = null;
   function buy(k) {
-    if (E.upgrade(st, k)) { Sound.tap(1); S.touch(); renderPanel(); topBar(); return true; }
-    return false;
+    const p = plan(k);
+    if (!p.n) return false;
+    let n = 0;
+    for (let i = 0; i < p.n; i++) if (E.upgrade(st, k)) n++;
+    if (!n) return false;
+    Sound.tap(1); S.touch(); upRefresh(); topBar(); dock();
+    const b = document.querySelector(`#adv-up [data-up="${k}"]`);
+    if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+    return true;
   }
   document.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('.adv-buy');
@@ -450,7 +529,27 @@
     return r;
   }
 
-  window.Adv = { show, onGame, onMulti, reload, badge, num, state: () => st };
+  // 홈 화면 '오늘 할 일'에 쓰는 요약
+  function summary() {
+    if (!ready || !st) return null;
+    E.refresh(st, Date.now(), Leaderboard.uid(), soloGames());
+    const en = E.enemyOf(st.stage, st.b.idx);
+    return {
+      stage: st.stage, zone: en.zone, farm: st.farm, tickets: st.tickets,
+      claim: E.claimable(st, soloCount()), plays: Math.min(st.day.plays, E.N.playLimit), limit: E.N.playLimit,
+      missions: st.day.ms.map((m, i) => ({ i, txt: m.txt, p: Math.min(m.p, m.n), n: m.n, done: !!m.done, cl: !!m.cl, k: m.k, g: m.g || null }))
+    };
+  }
+  function claimDay(i) {
+    if (!st) return null;
+    const r = E.claim(st, 'day', i);
+    if (!r) return null;
+    S.touch(); S.flush(true); badge();
+    return rew(r);
+  }
+  function open(k) { if (k) setTimeout(() => openSheet(k), 50); }
+
+  window.Adv = { show, onGame, onMulti, reload, badge, num, summary, claimDay, open, close: () => closeSheet(true), state: () => st };
   if (window.__TEST) window.__adv = { E, get st() { return st; }, setStage(n) { st.stage = n; st.maxClear = Math.max(st.maxClear, n - 1); st.b = null; E.fix(st, Date.now()); } };
   init();
 })();

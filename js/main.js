@@ -7,6 +7,7 @@
   let current = null;      // { id, destroy }
   let rankTab = 'overall';
   let rankHard = false;   // 랭킹 화면: 보통 / 하드
+  let lastGameTab = null;
   // 닉네임 저장 키. v2: 2026-11-14 모두 처음부터 (예전 닉네임은 지움)
   const NICK_KEY = 'yoseph_nick2';
   try { localStorage.removeItem('yoseph_nick'); nick = LB.cleanName(localStorage.getItem(NICK_KEY) || ''); } catch (e) {}
@@ -27,6 +28,7 @@
     if (name === 'menu') renderMenu();
     if (name === 'rank') renderRank();
     if (name === 'adv' && window.Adv) Adv.show();
+    else if (window.Adv && Adv.close) Adv.close();
   }
 
   // ---------- 메뉴 ----------
@@ -55,16 +57,16 @@
     if (!list.children.length) {
       list.innerHTML = ORDER.map((id, i) => {
         const g = Games[id];
-        return `<button class="card gcard c${i % 6}" data-game="${id}">
-          ${NEW.has(id) ? '<span class="new">NEW</span>' : ''}
-          <img class="thumb" src="${Kit.face(g.thumb)}" alt="">
-          <b>${esc(g.title.replace('요셉 ', ''))}</b>
-          <span class="desc">${esc(g.desc)}</span>
-          <div class="rec top">👑 <em data-top="${id}">-</em></div>
-          <div class="rec">내 기록 <em data-my="${id}">-</em></div>
+        return `<button class="card grow c${i % 6}" data-game="${id}">
+          <img class="gr-face" src="${Kit.face(g.thumb)}" alt="">
+          <span class="gr-main"><b>${esc(g.title.replace('요셉 ', ''))}${NEW.has(id) ? ' <i class="new">NEW</i>' : ''}</b>
+            <span class="gr-desc">${esc(g.desc)}</span>
+            <span class="gr-top">👑 <em data-top="${id}">-</em></span></span>
+          <span class="gr-my"><small>내 기록</small><em data-my="${id}">-</em></span>
         </button>`;
       }).join('');
     }
+    renderHub();
     renderMulti();
     setMode(mode);
     ORDER.forEach((id) => {
@@ -77,23 +79,54 @@
     });
   }
 
+  // ---------- 홈: 오늘 할 일 ----------
+  function renderHub() {
+    const box = $('#home-hub');
+    const sm = window.Adv && Adv.summary ? Adv.summary() : null;
+    if (!box) return;
+    if (!sm) { box.innerHTML = ''; box.hidden = true; return; }
+    box.hidden = false;
+    const ms = sm.missions.map((m) => {
+      const act = m.cl ? '<span class="hb-ok">✓</span>' : m.done ? `<button class="hb-claim" data-claim="${m.i}">받기</button>` : `<span class="hb-p">${m.p}/${m.n}</span>`;
+      const go = !m.done && (m.g ? `data-hgo="${m.g}"` : m.k === 'multi' ? 'data-hmode="multi"' : '');
+      return `<div class="hb-m${m.cl ? ' got' : ''}${m.done && !m.cl ? ' ready' : ''}" ${go || ''}><span class="hb-t">${esc(m.txt)}</span><span class="hb-bar"><i style="width:${(m.p / m.n) * 100}%"></i></span>${act}</div>`;
+    }).join('');
+    box.innerHTML = `<div class="hub-head"><b>오늘 할 일</b><span>🎮 보상 받은 판 <b>${sm.plays}/${sm.limit}</b></span></div>
+      ${ms}
+      <button class="hub-adv" data-hadv="1"><span class="ha-ic">⚔️</span><span class="ha-main"><b>모험 스테이지 ${sm.stage}</b><small>${esc(sm.zone)}${sm.farm ? ' · 반복 사냥 중' : ' · 요셉이 싸우는 중'}</small></span>
+        <span class="ha-tags">${sm.claim ? `<i class="dot">받을 보상 ${sm.claim}</i>` : ''}${sm.tickets ? `<i>🎟 ${sm.tickets}</i>` : ''}</span><span class="gr-go">›</span></button>`;
+  }
+  setInterval(() => { if ($('#screen-menu').classList.contains('active') && document.visibilityState === 'visible') renderHub(); }, 3000);
+  $('#home-hub').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-claim]');
+    if (c) {
+      const r = Adv.claimDay(+c.dataset.claim);
+      if (r) { Sound.gold(); Kit.vibrate(20); const b = c.getBoundingClientRect(), a = $('#app').getBoundingClientRect(); Kit.pop($('#app'), b.left - a.left, b.top - a.top, r, { size: 20, color: '#ffd84d' }); renderHub(); }
+      return;
+    }
+    const g = e.target.closest('[data-hgo]');
+    if (g && Games[g.dataset.hgo]) { Sound.unlock(); Sound.pop(); play(g.dataset.hgo); return; }
+    const mm = e.target.closest('[data-hmode]');
+    if (mm) { Sound.pop(); setMode(mm.dataset.hmode); $('#mode-tabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (e.target.closest('[data-hadv]')) { Sound.pop(); showScreen('adv'); }
+  });
+
   // ---------- 멀티 목록 ----------
   function renderMulti() {
     const box = $('#multi-list');
     if (box.children.length) return;
     box.innerHTML = MULTI.map((id, i) => {
       const g = MultiGames[id];
-      return `<button class="card gcard multi c${(i + 3) % 6}" data-multi="${id}">
-        ${NEW.has(id) ? '<span class="new">NEW</span>' : ''}
-        <img class="thumb" src="${Kit.face(g.thumb)}" alt="">
-        <b>${esc(g.title.replace('요셉 ', ''))}</b>
-        <span class="desc">${esc(g.desc)}</span>
-        <div class="rec top">👥 ${g.min}~${g.max}명</div>
+      return `<button class="card grow multi c${(i + 3) % 6}" data-multi="${id}">
+        <img class="gr-face" src="${Kit.face(g.thumb)}" alt="">
+        <span class="gr-main"><b>${esc(g.title.replace('요셉 ', ''))}${NEW.has(id) ? ' <i class="new">NEW</i>' : ''}</b>
+          <span class="gr-desc">${esc(g.desc)}</span></span>
+        <span class="gr-my"><small>인원</small><em>${g.min}~${g.max}명</em></span>
       </button>`;
-    }).join('') + `<button class="card gcard multi join-any" data-multi="">
-        <div class="thumb code-ic">🔢</div>
-        <b>코드로 들어가기</b>
-        <span class="desc">친구가 알려준 4자리 방 코드 입력</span>
+    }).join('') + `<button class="card grow multi join-any" data-multi="">
+        <span class="gr-face code-ic">🔢</span>
+        <span class="gr-main"><b>코드로 들어가기</b><span class="gr-desc">친구가 알려준 4자리 방 코드 입력</span></span>
+        <span class="gr-go">›</span>
       </button>
       <p class="multi-note">한 명이 방을 만들고, 방 코드나 초대 링크로 모여요</p>`;
     box.addEventListener('click', (e) => {
@@ -104,11 +137,14 @@
 
   // ---------- 랭킹 ----------
   function renderRank() {
-    const tabs = [['overall', '🏆 종합'], ['adv', '⚔️ 모험']].concat(ORDER.map((id) => [id, Games[id].short]));
+    const isGame = rankTab !== 'overall' && rankTab !== 'adv';
     const tabsEl = $('#rank-tabs');
-    tabsEl.innerHTML = tabs.map(([id, t]) => `<button data-rt="${id}" class="${id === rankTab ? 'active' : ''}">${t}</button>`).join('');
-    const act = tabsEl.querySelector('.active');
-    if (act) act.scrollIntoView({ inline: 'center', block: 'nearest' });
+    const seg = [['overall', '🏆 종합'], ['adv', '⚔️ 모험'], [isGame ? rankTab : (lastGameTab || ORDER[0]), '🎮 게임별']];
+    tabsEl.innerHTML = `<div class="rk-seg">${seg.map(([id, t], i) => `<button data-rt="${id}" class="${(i === 2 ? isGame : id === rankTab) ? 'active' : ''}">${t}</button>`).join('')}</div>` +
+      (isGame ? `<div class="rk-games">${ORDER.map((id) => `<button data-rt="${id}" class="${id === rankTab ? 'active' : ''}"><img src="${Kit.face(Games[id].thumb)}" alt=""><span>${esc(Games[id].short)}</span></button>`).join('')}</div>` : '');
+    if (isGame) lastGameTab = rankTab;
+    const act = tabsEl.querySelector('.rk-games .active');
+    if (act) { const box = act.parentNode; box.scrollLeft = act.offsetLeft - box.clientWidth / 2 + act.offsetWidth / 2; }
     $('#rank-mode').textContent = LB.mode() === 'online' ? '🌐 온라인 랭킹 (친구들 기록이 같이 보여요)' : '📱 이 폰에만 저장되는 랭킹';
     const body = $('#rank-body');
     body.innerHTML = '<p class="empty">불러오는 중…</p>';
@@ -404,31 +440,41 @@
   };
   Object.keys(HARD_TXT).forEach((k) => { if (HOWTO[k]) HOWTO[k].hard = HARD_TXT[k]; });
 
+  // 게임 설명: 아래에서 올라오는 짧은 창 (조작 한 줄 + 보통/하드 + 시작). 자세한 규칙은 접어 둠
+  const hardPref = (id) => { try { return localStorage.getItem('yoseph_hard_' + id) === '1'; } catch (e) { return false; } };
   function showHowto(id, go) {
     const g = Games[id], h = HOWTO[id];
     if (!h) { go(false); return; }
-    const best = (lid) => { const v = LB.localBest(lid, nick); return v ? fmt(lid, v) : '-'; };
-    const li = (a) => a.map((s) => `<li>${esc(s)}</li>`).join('');
+    const best = (lid) => { const v = LB.localBest(lid, nick); return v ? fmt(lid, v) : '아직 없음'; };
+    const li = (a) => a.map((x) => `<li>${esc(x)}</li>`).join('');
+    let hard = !!h.hard && hardPref(id);
     const m = document.createElement('div');
-    m.className = 'modal howto';
-    m.innerHTML = `<div class="modal-card howto-card">
-      <img src="${Kit.face(g.thumb)}" alt="">
-      <h3>${esc(g.title)}</h3>
-      <p class="howto-goal">${esc(h.goal)}</p>
-      <div class="howto-sec"><b>🎮 조작</b><ul>${li(h.how)}</ul></div>
-      <div class="howto-sec"><b>⭐ 점수</b><ul>${li(h.score)}</ul></div>
-      ${h.hard ? `<div class="howto-sec hard"><b>🔥 하드 모드</b><ul>${li(h.hard)}</ul></div>` : ''}
-      <div class="howto-btns">
-        <button type="button" class="btn-big howto-start">시작!<small>내 기록 ${best(id)}</small></button>
-        ${h.hard ? `<button type="button" class="btn-big howto-hard">🔥 하드<small>내 기록 ${best(id + '_h')}</small></button>` : ''}
-      </div>
-      <button type="button" class="btn-ghost howto-back">뒤로</button>
+    m.className = 'sheet-wrap howto-sheet';
+    m.innerHTML = `<div class="sheet">
+      <div class="hs-top"><img src="${Kit.face(g.thumb)}" alt=""><div class="hs-tt"><h3>${esc(g.title)}</h3><p>${esc(h.goal)}</p></div><button type="button" class="sh-x howto-back" aria-label="닫기">✕</button></div>
+      <div class="hs-how">👆 ${esc(h.how[0])}</div>
+      ${h.hard ? `<div class="hs-seg"><button type="button" data-hm="0">보통</button><button type="button" data-hm="1">🔥 하드</button></div><div class="hs-hard"><ul>${li(h.hard)}</ul></div>` : ''}
+      <div class="hs-best">내 기록 <b class="hs-bv"></b></div>
+      <button type="button" class="btn-big howto-start">▶ 시작</button>
+      <details class="hs-more"><summary>자세한 규칙</summary>
+        <div class="howto-sec"><b>🎮 조작</b><ul>${li(h.how)}</ul></div>
+        <div class="howto-sec"><b>⭐ 점수</b><ul>${li(h.score)}</ul></div></details>
     </div>`;
+    const sync = () => {
+      m.classList.toggle('is-hard', hard);
+      m.querySelectorAll('[data-hm]').forEach((b) => b.classList.toggle('active', (b.dataset.hm === '1') === hard));
+      m.querySelector('.hs-bv').textContent = best(hard ? id + '_h' : id);
+      m.querySelector('.howto-start').textContent = hard ? '🔥 하드 시작' : '▶ 시작';
+    };
+    sync();
     $('#app').appendChild(m);
-    m.querySelector('.howto-start').onclick = () => { m.remove(); go(false); };
-    const hb = m.querySelector('.howto-hard');
-    if (hb) hb.onclick = () => { m.remove(); go(true); };
-    m.querySelector('.howto-back').onclick = () => m.remove();
+    const close = () => { m.classList.add('out'); setTimeout(() => m.remove(), 180); };
+    m.addEventListener('click', (e) => {
+      if (e.target === m || e.target.closest('.howto-back')) { close(); return; }
+      const hm = e.target.closest('[data-hm]');
+      if (hm) { hard = hm.dataset.hm === '1'; try { localStorage.setItem('yoseph_hard_' + id, hard ? '1' : '0'); } catch (e2) {} Sound.pop(); sync(); return; }
+      if (e.target.closest('.howto-start')) { m.remove(); go(hard); }
+    });
   }
 
   function play(id, skipHowto, hard) {
@@ -554,9 +600,8 @@
       <div class="res-score"><span class="num">${disp(id, 0).n}</span><small>${disp(id, score).u}</small></div>
       <div class="res-sub" id="res-sub"><span class="loading">랭킹에 등록하는 중…</span></div>
       <div class="res-actions">
-        <button class="btn-big" id="res-retry">다시하기</button>
-        <button class="btn-sub" id="res-rank">랭킹</button>
-        <button class="btn-sub" id="res-menu">메뉴</button>
+        <button class="btn-big" id="res-retry">↻ 다시하기${hard ? ' <small>🔥하드</small>' : ''}</button>
+        <div class="res-small"><button class="btn-ghost" id="res-rank">🏆 랭킹</button><button class="btn-ghost" id="res-menu">✕ 나가기</button></div>
       </div></div>`;
     res.hidden = false;
     countUp(res.querySelector('.res-score .num'), id, score);

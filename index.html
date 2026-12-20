@@ -17,28 +17,30 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
-<link rel="stylesheet" href="css/style.css?v=20261220f">
-<link rel="stylesheet" href="css/theme.css?v=20261220f">
+<link rel="stylesheet" href="css/style.css?v=20261220g">
+<link rel="stylesheet" href="css/theme.css?v=20261220g">
 </head>
 <body>
 <div id="app">
 
   <!-- 메인 메뉴 -->
   <section id="screen-menu" class="screen active">
-    <header class="hero">
-      <img class="logo-face" src="assets/faces/dandelion.webp" alt="요셉">
-      <div class="hero-txt">
-        <h1 class="title"><span>백요셉</span> <span>월드</span></h1>
-        <div class="hero-chips"><button id="btn-nick" class="nick-chip">👤 <b id="nick-label">닉네임</b> 🔒</button><button id="btn-install" class="nick-chip install-chip" hidden>📲 바탕화면에 추가</button></div>
+    <header class="home-top">
+      <img class="ht-face" src="assets/faces/dandelion.webp" alt="">
+      <div class="ht-txt">
+        <h1 class="ht-title">백요셉 <span>월드</span></h1>
+        <button id="btn-nick" class="ht-nick">👤 <b id="nick-label">닉네임</b> <small>내 코드</small></button>
       </div>
+      <button id="btn-install" class="icon-btn" hidden aria-label="바탕화면에 추가">📲</button>
       <button id="btn-mute" class="icon-btn" aria-label="소리 켜기/끄기">🔊</button>
     </header>
+    <div id="home-hub" class="hub"></div>
     <div class="mode-tabs" id="mode-tabs">
       <button data-mode="solo" class="active">🎮 혼자 하기 <small id="cnt-solo"></small></button>
       <button data-mode="multi">👥 같이 하기 <small id="cnt-multi"></small></button>
     </div>
-    <div id="game-list" class="game-grid"></div>
-    <div id="multi-list" class="game-grid" hidden></div>
+    <div id="game-list" class="glist"></div>
+    <div id="multi-list" class="glist" hidden></div>
     <p class="foot">링크는 친구들끼리만 공유해 주세요 🤫</p>
   </section>
 
@@ -57,12 +59,12 @@
       <div class="adv-line"><div id="adv-zone" class="adv-zone"></div><div id="adv-money" class="adv-money"></div></div>
     </div>
     <div class="adv-battle"><div id="adv-canvas-host" class="adv-canvas"></div><button id="adv-challenge" class="adv-challenge" hidden>🔥 다시 도전!</button></div>
-    <div id="adv-tabs" class="adv-tabs">
-      <button data-p="up" class="active">⚔️ 강화</button>
-      <button data-p="gear">🎒 장비</button>
-      <button data-p="mission">🎯 미션<i hidden></i></button>
+    <div id="adv-up" class="adv-up"></div>
+    <div id="adv-dock" class="adv-dock">
+      <button data-sheet="gear"><span>🎒</span>장비<i hidden></i></button>
+      <button data-sheet="gacha"><span>🎁</span>뽑기<i hidden></i></button>
+      <button data-sheet="mission"><span>🎯</span>미션<i hidden></i></button>
     </div>
-    <div id="adv-panel" class="adv-panel"></div>
   </section>
 
   <!-- 하단 탭 -->
@@ -93,35 +95,35 @@
   </div>
 </div>
 
-<script src="js/config.js?v=20261220f"></script>
-<script src="js/sound.js?v=20261220f"></script>
-<script src="js/leaderboard.js?v=20261220f"></script>
-<script src="js/kit.js?v=20261220f"></script>
-<script src="js/games/wake.js?v=20261220f"></script>
-<script src="js/games/whack.js?v=20261220f"></script>
-<script src="js/games/feed.js?v=20261220f"></script>
-<script src="js/games/run.js?v=20261220f"></script>
-<script src="js/games/penalty.js?v=20261220f"></script>
-<script src="js/games/react.js?v=20261220f"></script>
-<script src="js/games/mission.js?v=20261220f"></script>
-<script src="js/games/flappy.js?v=20261220f"></script>
-<script src="js/games/memory.js?v=20261220f"></script>
-<script src="js/games/dodge.js?v=20261220f"></script>
-<script src="js/games/stairs.js?v=20261220f"></script>
-<script src="js/games/hoop.js?v=20261220f"></script>
-<script src="js/net.js?v=20261220f"></script>
-<script src="js/multi/lobby.js?v=20261220f"></script>
-<script src="js/multi/bomb.js?v=20261220f"></script>
-<script src="js/multi/tug.js?v=20261220f"></script>
-<script src="js/multi/raid.js?v=20261220f"></script>
-<script src="js/multi/defuse.js?v=20261220f"></script>
-<script src="js/multi/guard.js?v=20261220f"></script>
-<script src="js/multi/spot.js?v=20261220f"></script>
-<script src="js/adv/data.js?v=20261220f"></script>
-<script src="js/adv/engine.js?v=20261220f"></script>
-<script src="js/adv/store.js?v=20261220f"></script>
-<script src="js/main.js?v=20261220f"></script>
-<script src="js/adv/battle.js?v=20261220f"></script>
-<script src="js/adv/ui.js?v=20261220f"></script>
+<script src="js/config.js?v=20261220g"></script>
+<script src="js/sound.js?v=20261220g"></script>
+<script src="js/leaderboard.js?v=20261220g"></script>
+<script src="js/kit.js?v=20261220g"></script>
+<script src="js/games/wake.js?v=20261220g"></script>
+<script src="js/games/whack.js?v=20261220g"></script>
+<script src="js/games/feed.js?v=20261220g"></script>
+<script src="js/games/run.js?v=20261220g"></script>
+<script src="js/games/penalty.js?v=20261220g"></script>
+<script src="js/games/react.js?v=20261220g"></script>
+<script src="js/games/mission.js?v=20261220g"></script>
+<script src="js/games/flappy.js?v=20261220g"></script>
+<script src="js/games/memory.js?v=20261220g"></script>
+<script src="js/games/dodge.js?v=20261220g"></script>
+<script src="js/games/stairs.js?v=20261220g"></script>
+<script src="js/games/hoop.js?v=20261220g"></script>
+<script src="js/net.js?v=20261220g"></script>
+<script src="js/multi/lobby.js?v=20261220g"></script>
+<script src="js/multi/bomb.js?v=20261220g"></script>
+<script src="js/multi/tug.js?v=20261220g"></script>
+<script src="js/multi/raid.js?v=20261220g"></script>
+<script src="js/multi/defuse.js?v=20261220g"></script>
+<script src="js/multi/guard.js?v=20261220g"></script>
+<script src="js/multi/spot.js?v=20261220g"></script>
+<script src="js/adv/data.js?v=20261220g"></script>
+<script src="js/adv/engine.js?v=20261220g"></script>
+<script src="js/adv/store.js?v=20261220g"></script>
+<script src="js/main.js?v=20261220g"></script>
+<script src="js/adv/battle.js?v=20261220g"></script>
+<script src="js/adv/ui.js?v=20261220g"></script>
 </body>
 </html>
