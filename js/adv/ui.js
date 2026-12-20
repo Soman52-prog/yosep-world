@@ -62,7 +62,7 @@
     const vis = isActive();
     if (e.t === 'hit') { hitAnim = 1; if (vis) fx.push({ x: 0.68 + Math.random() * 0.12, y: 0.35, txt: num(e.dmg), crit: e.crit, life: 0.8 }); }
     else if (e.t === 'hurt') { hurtAnim = 1; if (vis) fx.push({ x: 0.22, y: 0.4, txt: '-' + num(e.dmg), hurt: true, life: 0.7 }); }
-    else if (e.t === 'kill') { if (vis) { fx.push({ x: 0.72, y: 0.55, txt: '🪙+' + num(e.coins), coin: true, life: 1 }); topBar(); } }
+    else if (e.t === 'kill') { if (vis) { fx.push({ x: 0.72, y: 0.55, txt: '💰+' + num(e.coins), coin: true, life: 1 }); topBar(); } }
     else if (e.t === 'clear') {
       clearAnim = 1.2;
       if (vis) { Sound.good(); if (e.stage % 10 === 0) { Sound.win(); Kit.pop($('#screen-adv'), $('#screen-adv').clientWidth / 2, 170, `👑 보스 격파! 스테이지 ${e.stage}`, { size: 24, color: '#ffd84d', dur: 1500 }); } topBar(); }
@@ -88,7 +88,7 @@
     $('#adv-stage').innerHTML = `${E.isBoss(st.stage) ? '👑 ' : ''}스테이지 <b>${st.stage}</b>${st.farm ? ' <small>반복 사냥 중</small>' : ''}`;
     $('#adv-zone').textContent = `${e.zone}${e.lap ? ` ${e.lap + 1}회차` : ''} · 최고 ${st.maxClear}`;
     $('#adv-power').innerHTML = `💪 <b>${num(E.power(st))}</b>`;
-    $('#adv-money').innerHTML = `<span>🪙 <b>${num(st.coins)}</b></span><span>💎 <b>${num(st.stones)}</b></span><span>🎟 <b>${num(st.tickets)}</b></span>`;
+    $('#adv-money').innerHTML = `<span>💰 <b>${num(st.coins)}</b></span><span>💎 <b>${num(st.stones)}</b></span><span>🎟 <b>${num(st.tickets)}</b></span>`;
     const ch = $('#adv-challenge');
     ch.hidden = !st.farm;
   }
@@ -120,8 +120,8 @@
     return `<div class="adv-list">` + Object.keys(E.STATS).map((k) => {
       const S2 = E.STATS[k], l = st.lv[k], max = l >= S2.max, c = E.statCost(k, l);
       return `<div class="adv-row"><div class="ar-ic">${S2.icon}</div><div class="ar-main"><b>${S2.name}</b> <small>Lv.${l}</small><div class="ar-sub">${val[k]}</div></div>
-        <button class="adv-buy" data-up="${k}" ${max || st.coins < c ? 'disabled' : ''}>${max ? 'MAX' : `🪙 ${num(c)}`}</button></div>`;
-    }).join('') + `</div><p class="adv-tip">💡 버튼을 꾹 누르면 연속으로 올라가요 · 🪙 코인은 싸우거나 미니게임을 하면 생겨요</p>`;
+        <button class="adv-buy" data-up="${k}" ${max || st.coins < c ? 'disabled' : ''}>${max ? 'MAX' : `💰 ${num(c)}`}</button></div>`;
+    }).join('') + `</div><p class="adv-tip">💡 버튼을 꾹 누르면 연속으로 올라가요 · 💰 코인은 싸우거나 미니게임을 하면 생겨요</p>`;
   }
 
   function gname(it) { return `${D.gear[it.slot].icon} ${it.name}${it.plus ? ` +${it.plus}` : ''}`; }
@@ -174,7 +174,7 @@
     $('#app').appendChild(m);
   }
 
-  function rew(r) { return [r.tickets ? `🎟${r.tickets}` : '', r.stones ? `💎${r.stones}` : '', r.coins ? `🪙${num(r.coins)}` : ''].filter(Boolean).join(' '); }
+  function rew(r) { return [r.tickets ? `🎟${r.tickets}` : '', r.stones ? `💎${r.stones}` : '', r.coins ? `💰${num(r.coins)}` : ''].filter(Boolean).join(' '); }
   function mRow(m, kind, i) {
     const p = Math.min(m.p, m.n);
     const btn = m.cl ? '<span class="mdone">✅</span>' : m.done ? `<button class="adv-claim" data-k="${kind}" data-i="${i}">받기</button>` : `<span class="mprog">${p}/${m.n}</span>`;
@@ -200,7 +200,7 @@
     const m = document.createElement('div');
     m.className = 'modal howto';
     m.innerHTML = `<div class="modal-card"><img src="${Kit.face('sleep_bus')}" alt=""><h3>요셉이 혼자 싸웠어요!</h3>
-      <p>${h ? h + '시간 ' : ''}${mi}분 동안</p>${o.to > o.from ? `<div class="adv-off-st">🏁 스테이지 ${o.from} → <b>${o.to}</b></div>` : ''}<div class="adv-off">🪙 +${num(o.coins)}</div>
+      <p>${h ? h + '시간 ' : ''}${mi}분 동안</p>${o.to > o.from ? `<div class="adv-off-st">🏁 스테이지 ${o.from} → <b>${o.to}</b></div>` : ''}<div class="adv-off">💰 +${num(o.coins)}</div>
       <p class="adv-tip">꺼 놔도 최대 8시간까지 혼자 싸워요 (코인은 조금 덜 벌어요)</p><button class="btn-big">받기</button></div>`;
     m.querySelector('button').onclick = () => { Sound.gold(); m.remove(); topBar(); renderPanel(); };
     $('#app').appendChild(m);

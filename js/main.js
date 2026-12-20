@@ -565,7 +565,7 @@
     if (adv) {
       const line = document.createElement('div');
       line.className = 'res-adv';
-      line.innerHTML = (adv.limit ? '⚔️ 오늘 판 보상은 다 받았어요 (20판)' : `⚔️ 모험 보상 <b>🪙 +${adv.coinsTxt}</b>${isBest ? ' <small>신기록 2배!</small>' : ''}`) +
+      line.innerHTML = (adv.limit ? '⚔️ 오늘 판 보상은 다 받았어요 (20판)' : `⚔️ 모험 보상 <b>💰 +${adv.coinsTxt}</b>${isBest ? ' <small>신기록 2배!</small>' : ''}`) +
         (adv.done.length ? `<div class="res-adv-m">🎯 미션 완료! ${esc(adv.done[0])}${adv.done.length > 1 ? ` 외 ${adv.done.length - 1}개` : ''} <small>모험 탭에서 받기</small></div>` : '');
       res.querySelector('.res-actions').before(line);
     }
