@@ -123,22 +123,72 @@
   }
 
   function gname(it) { return `${D.gear[it.slot].icon} ${it.name}${it.plus ? ` +${it.plus}` : ''}`; }
+  let gearView = 'bag';   // 'bag' | 'fuse'
+  function gachaBox() {
+    const g = E.gachaLevel(st);
+    const frac = g.max ? 1 : (g.pulls - g.from) / (g.next - g.from);
+    return `<div class="gbox">
+      <div class="gb-top"><div class="gb-lv">뽑기 <b>Lv.${g.lv}</b></div>
+        <div class="gb-bar"><i style="width:${(frac * 100).toFixed(1)}%"></i><span>${g.max ? '최고 레벨!' : `${g.pulls - g.from}/${g.next - g.from} → Lv.${g.lv + 1}`}</span></div>
+        <button class="gb-info" data-rates="1" aria-label="확률표">확률표</button></div>
+      <div class="gb-rates">${g.rates.map((r, i) => `<span style="--gc:${D.grades[i].color}">${D.grades[i].name} <b>${(r * 100).toFixed(1).replace(/\.0$/, '')}%</b></span>`).join('')}</div>
+      <div class="gacha"><button class="btn-big adv-roll" data-roll="1" ${st.tickets < 1 ? 'disabled' : ''}>🎟 1번 뽑기</button>
+      <button class="btn-sub adv-roll" data-roll="10" ${st.tickets < 10 ? 'disabled' : ''}>🎟 10번 뽑기</button></div>
+      <p class="adv-tip">가진 뽑기권 <b>${st.tickets}장</b> · 뽑기권은 미션에서 받아요</p></div>`;
+  }
   function gearHtml() {
     const slots = E.SLOTS.map((k) => {
       const it = E.equipped(st, k), meta = D.gear[k];
       if (!it) return `<div class="gslot none"><div class="gs-ic">${meta.icon}</div><div><b>${meta.name}</b><div class="ar-sub">비어 있음</div></div></div>`;
       const g = D.grades[it.grade];
-      return `<div class="gslot" data-item="${it.id}" style="--gc:${g.color}"><div class="gs-ic">${meta.icon}</div><div class="gs-main"><b>${esc(it.name)}${it.plus ? ` +${it.plus}` : ''}</b><div class="ar-sub"><span class="gtag">${g.name}</span> ${meta.stat} +${pct(E.gearBonus(it) * (k === 'shoes' ? 0.4 : 1))}</div></div></div>`;
+      return `<div class="gslot g${it.grade}" data-item="${it.id}" style="--gc:${g.color}"><div class="gs-ic">${meta.icon}</div><div class="gs-main"><b>${esc(it.name)}${it.plus ? ` +${it.plus}` : ''}</b><div class="ar-sub"><span class="gtag">${g.name}</span> ${meta.stat} +${pct(E.gearBonus(it) * (k === 'shoes' ? 0.4 : 1))}</div></div></div>`;
     }).join('');
+    const sw = `<div class="gview"><button data-gv="bag" class="${gearView === 'bag' ? 'active' : ''}">🎒 가방 ${st.inv.length}/${E.N.invMax}</button><button data-gv="fuse" class="${gearView === 'fuse' ? 'active' : ''}">🔮 합성${fuseCount() ? ` <i>${fuseCount()}</i>` : ''}</button></div>`;
+    if (gearView === 'fuse') return `<div class="gslots">${slots}</div>${sw}${fuseHtml()}`;
     const inv = st.inv.slice().sort((a, b) => b.grade - a.grade || b.plus - a.plus || a.slot.localeCompare(b.slot));
     const eq = new Set(E.SLOTS.map((k) => st.gear[k]));
-    const cells = inv.map((it) => `<button class="gcell${eq.has(it.id) ? ' on' : ''}" data-item="${it.id}" style="--gc:${D.grades[it.grade].color}">${D.gear[it.slot].icon}<small>${it.plus ? '+' + it.plus : ''}</small></button>`).join('');
-    return `<div class="gslots">${slots}</div>
-      <div class="gacha"><button class="btn-big adv-roll" data-roll="1" ${st.tickets < 1 ? 'disabled' : ''}>🎟 장비 뽑기 <small>${st.tickets}장</small></button>
-      <button class="btn-sub adv-roll" data-roll="10" ${st.tickets < 10 ? 'disabled' : ''}>10번 뽑기</button></div>
-      <p class="adv-tip">확률: 일반 70% · <span style="color:#3fb6f5">희귀 22%</span> · <span style="color:#a86bff">영웅 7%</span> · <span style="color:#ffb300">전설 1%</span> · 🎟은 미션에서 받아요</p>
-      <div class="ginv-head"><b>가방 ${st.inv.length}/${E.N.invMax}</b><button class="btn-ghost adv-dis-low">일반·희귀 한 번에 분해</button></div>
-      <div class="ginv">${cells || '<p class="empty">아직 장비가 없어요</p>'}</div>`;
+    const cells = inv.map((it) => `<button class="gcell g${it.grade}${eq.has(it.id) ? ' on' : ''}" data-item="${it.id}" style="--gc:${D.grades[it.grade].color}">${D.gear[it.slot].icon}<small>${it.plus ? '+' + it.plus : ''}</small></button>`).join('');
+    return `<div class="gslots">${slots}</div>${gachaBox()}${sw}
+      <div class="ginv-head"><span></span><button class="btn-ghost adv-dis-low">일반·희귀 한 번에 분해</button></div>
+      <div class="ginv">${cells || '<p class="empty">아직 장비가 없어요. 위에서 뽑아봐요!</p>'}</div>`;
+  }
+  // 합성할 수 있는 묶음 수
+  function fuseCount() {
+    let n = 0;
+    for (const sl of E.SLOTS) for (let g = 0; g < 4; g++) n += Math.floor(E.fusable(st, sl, g).length / E.FUSE_N);
+    return n;
+  }
+  function fuseHtml() {
+    const rows = [];
+    for (let g = 0; g < 4; g++) for (const sl of E.SLOTS) {
+      const have = E.fusable(st, sl, g).length;
+      if (!have) continue;
+      const ok = have >= E.FUSE_N, to = D.grades[g + 1];
+      rows.push(`<div class="frow${ok ? ' ready' : ''}" style="--gc:${D.grades[g].color};--gc2:${to.color}">
+        <div class="f-in">${D.gear[sl].icon}<span class="gtag">${D.grades[g].name}</span></div>
+        <div class="f-cnt"><div class="f-dots">${Array.from({ length: E.FUSE_N }, (_, i) => `<i class="${i < Math.min(have, E.FUSE_N) ? 'on' : ''}"></i>`).join('')}</div><small>${have}개 있음</small></div>
+        <div class="f-arrow">➜</div>
+        <div class="f-out">${D.gear[sl].icon}<span class="gtag" style="--gc:${to.color}">${to.name}</span></div>
+        <button class="f-go" data-fuse="${sl}:${g}" ${ok ? '' : 'disabled'}>합성</button></div>`);
+    }
+    return `<div class="fhead"><p>같은 부위·같은 등급 <b>${E.FUSE_N}개</b> → 한 등급 위 <b>1개</b><br><span class="myth">전설 ${E.FUSE_N}개 → 🌈 신화</span> (뽑기로는 안 나와요)</p>
+      <button class="btn-big f-all" ${fuseCount() ? '' : 'disabled'}>전부 합성 (${fuseCount()}번)</button></div>
+      ${rows.join('') || '<p class="empty">합성할 장비가 없어요. 뽑기로 모아봐요!</p>'}
+      <p class="adv-tip">장착 중인 장비는 재료로 안 써요 · 재료에 강화로 쓴 💎는 절반 돌려받아요</p>`;
+  }
+  function showRates() {
+    const g = E.gachaLevel(st);
+    const m = document.createElement('div');
+    m.className = 'modal howto';
+    m.innerHTML = `<div class="modal-card rates-card"><h3>🎟 뽑기 확률표</h3>
+      <p>많이 뽑을수록 뽑기 레벨이 오르고, 좋은 등급이 잘 나와요</p>
+      <div class="rt-wrap"><table class="rt"><thead><tr><th>레벨</th><th>누적</th>${D.grades.slice(0, 4).map((x) => `<th style="color:${x.color}">${x.name}</th>`).join('')}</tr></thead>
+      <tbody>${E.GACHA_RATE.map((r, i) => `<tr class="${i + 1 === g.lv ? 'me' : ''}"><td>Lv.${i + 1}</td><td>${E.GACHA_LV[i]}번</td>${r.map((x) => `<td>${(x * 100).toFixed(1).replace(/\.0$/, '')}%</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="rt-note">🌈 <b>신화</b>는 뽑기로 안 나오고, 같은 부위 전설 ${E.FUSE_N}개를 합성하면 만들어져요.<br>지금 <b>Lv.${g.lv}</b> · 지금까지 ${g.pulls}번 뽑았어요</p>
+      <button class="btn-big">닫기</button></div>`;
+    m.querySelector('.btn-big').onclick = () => m.remove();
+    m.addEventListener('click', (e) => { if (e.target === m) m.remove(); });
+    $('#app').appendChild(m);
   }
   function itemSheet(id) {
     const it = E.item(st, id);
@@ -213,6 +263,12 @@
     if (e.target.closest('#adv-challenge')) { if (E.challenge(st)) { Sound.go(); S.touch(); topBar(); } return; }
     const roll = e.target.closest('.adv-roll');
     if (roll) { doRoll(+roll.dataset.roll); return; }
+    const gv = e.target.closest('[data-gv]');
+    if (gv) { gearView = gv.dataset.gv; Sound.pop(); renderPanel(); const sw = $('#adv-panel .gview'); if (sw) sw.scrollIntoView({ block: 'nearest' }); return; }
+    if (e.target.closest('[data-rates]')) { showRates(); return; }
+    const fz = e.target.closest('[data-fuse]');
+    if (fz) { const [sl, g] = fz.dataset.fuse.split(':'); doFuse(sl, +g); return; }
+    if (e.target.closest('.f-all')) { doFuseAll(); return; }
     if (e.target.closest('.adv-dis-low')) {
       const v = E.dismantleLow(st);
       if (v) { Sound.pop(); Kit.pop(scr, $('#screen-adv').clientWidth / 2, $('#screen-adv').clientHeight * 0.5, `💎 +${v}`, { size: 26, color: '#7fd3ff' }); S.touch(); renderPanel(); topBar(); }
@@ -250,23 +306,109 @@
     const got = [];
     for (let i = 0; i < times; i++) {
       const r = E.roll(st);
-      if (r.err) { if (!got.length) Kit.pop($('#screen-adv'), $('#screen-adv').clientWidth / 2, $('#screen-adv').clientHeight * 0.5, r.err === 'full' ? '가방이 꽉 찼어요! 분해해 주세요' : '🎟 뽑기권이 없어요', { size: 18, color: '#ff8a8a' }); break; }
+      if (r.err) { if (!got.length) Kit.pop($('#screen-adv'), $('#screen-adv').clientWidth / 2, $('#screen-adv').clientHeight * 0.5, r.err === 'full' ? '가방이 꽉 찼어요! 분해하거나 합성해 주세요' : '🎟 뽑기권이 없어요', { size: 18, color: '#ff8a8a' }); break; }
       got.push(r);
     }
     if (!got.length) return;
     S.touch(); S.flush(true);
-    const best = Math.max(...got.map((r) => r.item.grade));
-    best >= 3 ? Sound.win() : best >= 2 ? Sound.gold() : Sound.good();
-    if (best >= 2) Kit.vibrate([30, 40, 60]);
-    const m = document.createElement('div');
-    m.className = 'modal howto';
-    m.innerHTML = `<div class="modal-card adv-gacha-res"><h3>${best >= 3 ? '🌟 전설!!' : best >= 2 ? '✨ 영웅!' : '🎟 뽑기 결과'}</h3>
-      <div class="gres">${got.map((r, i) => `<div class="gr" style="--gc:${D.grades[r.item.grade].color};animation-delay:${i * 0.06}s"><div>${D.gear[r.item.slot].icon}</div><small>${esc(r.item.name)}</small><span class="gtag">${D.grades[r.item.grade].name}</span>${r.equipped ? '<em>장착!</em>' : ''}</div>`).join('')}</div>
-      <button class="btn-big">확인</button></div>`;
-    m.querySelector('button').onclick = () => m.remove();
-    $('#app').appendChild(m);
-    if (best >= 3) Kit.confetti(m);
+    const lvUp = Math.max(0, ...got.map((r) => r.lvUp || 0));
+    reveal(got, { mode: 'gacha', lvUp, again: times });
     renderPanel(); topBar();
+  }
+  function doFuse(slot, grade) {
+    const r = E.fuse(st, slot, grade);
+    if (!r) return;
+    S.touch(); S.flush(true);
+    reveal([r], { mode: 'fuse', used: r.used });
+    renderPanel(); topBar();
+  }
+  function doFuseAll() {
+    const rs = E.fuseAll(st);
+    if (!rs.length) return;
+    S.touch(); S.flush(true);
+    // 최종 결과만(다음 합성 재료로 쓰인 건 빼고) 보여줌
+    const alive = new Set(st.inv.map((x) => x.id));
+    const final = rs.filter((r) => alive.has(r.item.id));
+    reveal(final, { mode: 'fuse', used: rs[0].used, many: rs.length });
+    renderPanel(); topBar();
+  }
+
+  // ---------- 뽑기·합성 연출 ----------
+  // 1) 상자(또는 재료 3개)가 흔들리며 빛남 → 2) 펑! → 3) 카드가 하나씩 뒤집힘. 화면을 누르면 건너뜀
+  function reveal(list, opt) {
+    const best = Math.max(...list.map((r) => r.item.grade));
+    const bc = D.grades[best].color;
+    const m = document.createElement('div');
+    m.className = 'gx' + (best >= 3 ? ' legend' : '') + (best >= 4 ? ' myth' : '');
+    m.style.setProperty('--bc', bc);
+    const stage1 = opt.mode === 'fuse'
+      ? `<div class="gx-fuse">${opt.used.map((u, i) => `<div class="gx-mat m${i}" style="--gc:${D.grades[u.grade].color}">${D.gear[u.slot].icon}</div>`).join('')}<div class="gx-core"></div></div>`
+      : `<div class="gx-box"><div class="gx-lid">🎁</div></div>`;
+    m.innerHTML = `<div class="gx-rays"></div><div class="gx-stage">${stage1}</div>
+      <div class="gx-cards n${Math.min(list.length, 10)}" hidden>${list.map((r) => {
+        const g = D.grades[r.item.grade];
+        return `<div class="gx-card g${r.item.grade}" style="--gc:${g.color}"><div class="gx-in"><div class="gx-back">?</div>
+          <div class="gx-front"><div class="gx-ic">${D.gear[r.item.slot].icon}</div><div class="gx-nm">${esc(r.item.name)}</div><span class="gtag">${g.name}</span>${r.equipped ? '<em>장착!</em>' : ''}</div></div></div>`;
+      }).join('')}</div>
+      <div class="gx-msg" hidden></div>
+      <div class="gx-btns" hidden><button class="btn-big gx-ok">확인</button>${opt.mode === 'gacha' ? `<button class="btn-sub gx-again" ${st.tickets < opt.again ? 'disabled' : ''}>🎟 한 번 더${opt.again > 1 ? ' (10)' : ''}</button>` : ''}</div>
+      <div class="gx-skip">화면을 누르면 건너뛰어요</div>`;
+    $('#app').appendChild(m);
+    const cards = [...m.querySelectorAll('.gx-card')];
+    let phase = 1, timers = [];
+    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    Sound.tick && Sound.tick();
+    // 1단계: 흔들기 (좋은 게 있으면 더 오래, 색이 비침)
+    const shakeMs = best >= 3 ? 1500 : best >= 2 ? 1100 : 800;
+    later(() => { if (best >= 2) m.classList.add('tease'); Sound.tick && Sound.tick(); }, shakeMs * 0.45);
+    later(burst, shakeMs);
+    function burst() {
+      if (phase !== 1) return;
+      phase = 2;
+      m.classList.add('burst');
+      best >= 3 ? Sound.win() : Sound.gold();
+      Kit.vibrate(best >= 3 ? [40, 30, 80] : 30);
+      later(() => {
+        m.querySelector('.gx-stage').hidden = true;
+        m.querySelector('.gx-cards').hidden = false;
+        flipAll(false);
+      }, 260);
+    }
+    function flipAll(instant) {
+      phase = 3;
+      // 낮은 등급부터 순서대로, 높은 등급은 조금 더 뜸 들이고
+      const order = cards.map((c, i) => [i, list[i].item.grade]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+      let t = 150;
+      order.forEach(([i, g]) => {
+        const c = cards[i];
+        if (instant) { c.classList.add('open'); return; }
+        t += g >= 3 ? 520 : g >= 2 ? 260 : 110;
+        later(() => {
+          c.classList.add('open');
+          if (g >= 3) { Sound.win(); Kit.vibrate([30, 30, 60]); Kit.confetti(m, 40); } else if (g >= 2) Sound.gold(); else Sound.pop();
+        }, t);
+      });
+      later(done, instant ? 0 : t + 350);
+    }
+    function done() {
+      if (phase === 4) return;
+      phase = 4;
+      cards.forEach((c) => c.classList.add('open'));
+      const msg = m.querySelector('.gx-msg');
+      const parts = [];
+      if (opt.lvUp) parts.push(`🎉 뽑기 <b>Lv.${opt.lvUp}</b>! 좋은 등급 확률이 올랐어요`);
+      if (opt.many) parts.push(`🔮 ${opt.many}번 합성했어요`);
+      if (best >= 4) parts.push('🌈 <b>신화</b> 장비 탄생!!');
+      if (parts.length) { msg.innerHTML = parts.join('<br>'); msg.hidden = false; }
+      m.querySelector('.gx-btns').hidden = false;
+      m.querySelector('.gx-skip').hidden = true;
+    }
+    m.addEventListener('click', (e) => {
+      if (e.target.closest('.gx-ok')) { timers.forEach(clearTimeout); m.remove(); return; }
+      if (e.target.closest('.gx-again')) { timers.forEach(clearTimeout); m.remove(); doRoll(opt.again); return; }
+      if (phase === 1) { timers.forEach(clearTimeout); timers = []; burst(); }
+      else if (phase === 3) { timers.forEach(clearTimeout); timers = []; flipAll(true); }
+    });
   }
 
   // ---------- 전투 그리기 (battle.js) ----------

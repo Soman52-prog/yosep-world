@@ -12,15 +12,16 @@
       { name: '월요일', enemies: [['📅', '월요병'], ['📧', '안 읽은 메일'], ['🥱', '피로']], boss: ['😈', '월요일 그 자체'] }
     ],
     gear: {
-      weapon: { icon: '🗡️', name: '무기', stat: '공격력', names: ['볼펜', '우산', '리모컨', '국자', '뒤집개', '셀카봉', '효자손', '전설의 효자손'] },
-      armor: { icon: '👕', name: '옷', stat: '체력', names: ['반팔티', '후드티', '패딩', '앞치마', '망고 후드', '독일 유니폼', '한복', '전설의 잠옷'] },
-      shoes: { icon: '👟', name: '신발', stat: '공격속도', names: ['슬리퍼', '삼선', '운동화', '축구화', '농구화', '러닝화', '구름 신발', '전설의 슬리퍼'] }
+      weapon: { icon: '🗡️', name: '무기', stat: '공격력', names: ['볼펜', '우산', '리모컨', '국자', '뒤집개', '셀카봉', '효자손', '전설의 효자손'], myth: '신화의 황금 효자손' },
+      armor: { icon: '👕', name: '옷', stat: '체력', names: ['반팔티', '후드티', '패딩', '앞치마', '망고 후드', '독일 유니폼', '한복', '전설의 잠옷'], myth: '신화의 무지개 잠옷' },
+      shoes: { icon: '👟', name: '신발', stat: '공격속도', names: ['슬리퍼', '삼선', '운동화', '축구화', '농구화', '러닝화', '구름 신발', '전설의 슬리퍼'], myth: '신화의 날개 슬리퍼' }
     },
     grades: [
       { id: 0, name: '일반', color: '#9aa3b5' },
       { id: 1, name: '희귀', color: '#3fb6f5' },
       { id: 2, name: '영웅', color: '#a86bff' },
-      { id: 3, name: '전설', color: '#ffb300' }
+      { id: 3, name: '전설', color: '#ffb300' },
+      { id: 4, name: '신화', color: '#ff3d7a' }
     ]
   };
   if (typeof module !== 'undefined') module.exports = DATA; else root.AdvData = DATA;

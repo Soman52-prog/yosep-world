@@ -239,3 +239,108 @@ body { font-family: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR
   .logo-face, .modal-card img, .res-face, .mp-thumb, .pod.p1 .pm { animation: none !important; }
 }
 
+
+/* ============ 뽑기 상자 · 합성 · 확률표 ============ */
+.gbox { margin-top: 12px; padding: 12px; border: 3px solid var(--line); border-radius: 20px; background: linear-gradient(#5a3fd6, #3a2a98); box-shadow: 0 5px 0 var(--line), inset 0 3px 0 rgba(255,255,255,.2); }
+.gb-top { display: flex; align-items: center; gap: 8px; }
+.gb-lv { font-family: var(--display); font-size: 17px; white-space: nowrap; }
+.gb-lv b { color: var(--candy); font-weight: normal; font-size: 20px; }
+.gb-bar { position: relative; flex: 1; height: 22px; background: rgba(0,0,0,.35); border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
+.gb-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--berry), var(--candy)); border-radius: 999px; }
+.gb-bar span { position: relative; display: block; text-align: center; font-size: 11.5px; line-height: 18px; color: #fff; text-shadow: 0 1px 0 var(--line); }
+.gb-info { font-family: var(--display); font-size: 13px; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; border: 2px solid var(--line); }
+.gb-rates { display: flex; justify-content: space-between; gap: 4px; margin: 10px 0 2px; }
+.gb-rates span { flex: 1; text-align: center; font-size: 12px; color: var(--soft); background: rgba(0,0,0,.22); border-radius: 10px; padding: 4px 0; border-bottom: 3px solid var(--gc); }
+.gb-rates b { display: block; font-family: var(--display); font-weight: normal; font-size: 15px; color: #fff; }
+.gbox .gacha { margin-top: 10px; }
+.gbox .adv-tip { margin: 8px 2px 0; text-align: center; }
+.gbox .adv-tip b { color: var(--candy); }
+.gview { display: flex; gap: 6px; margin: 14px 0 8px; }
+.gview button { flex: 1; font-family: var(--display); font-size: 16px; padding: 8px; border-radius: 14px; background: rgba(255,255,255,.1); color: var(--soft); border: 3px solid var(--line); }
+.gview button.active { background: var(--gloss), var(--grape); color: #fff; box-shadow: 0 3px 0 var(--line); }
+.gview i { font-style: normal; background: var(--berry); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 12px; margin-left: 4px; }
+.gslot.g4, .gcell.g4 { background: linear-gradient(135deg, #ff4f8e, #ffc61a, #3ee0b0, #2f9bff, #8d5cff) !important; color: #fff; }
+.gcell.g3 { box-shadow: 0 3px 0 var(--line), 0 0 10px rgba(255,198,26,.6); }
+.fhead { text-align: center; margin-bottom: 8px; }
+.fhead p { margin: 0 0 10px; font-size: 14px; color: var(--soft); line-height: 1.5; }
+.fhead b { color: #fff; }
+.fhead .myth { color: #ff9ab8; }
+.frow { display: grid; grid-template-columns: 52px 1fr 18px 52px auto; align-items: center; gap: 6px; padding: 8px; margin-bottom: 8px; border: 3px solid var(--line); border-radius: 16px; background: linear-gradient(#41319a, #362987); box-shadow: 0 4px 0 var(--line); }
+.frow.ready { background: linear-gradient(#6a45d8, #4a2fb0); }
+.f-in, .f-out { display: flex; flex-direction: column; align-items: center; font-size: 26px; line-height: 1.1; }
+.f-in .gtag, .f-out .gtag { font-size: 10.5px; margin-top: 2px; }
+.f-dots { display: flex; gap: 4px; }
+.f-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); background: rgba(0,0,0,.3); }
+.f-dots i.on { background: var(--gc); box-shadow: 0 0 6px var(--gc); }
+.f-cnt small { color: var(--soft); font-size: 12px; }
+.f-arrow { color: var(--candy); font-size: 16px; text-align: center; }
+.f-go { font-family: var(--display); font-size: 15px; padding: 8px 12px; border-radius: 12px; background: var(--gloss), var(--candy); color: var(--line); border: 3px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+.f-go:disabled { background: rgba(255,255,255,.12); color: var(--soft); box-shadow: none; }
+.rates-card { max-width: 380px; }
+.rt-wrap { overflow-x: auto; margin: 6px 0 10px; }
+.rt { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-size: 13px; }
+.rt th { font-family: var(--display); font-weight: normal; font-size: 13px; padding: 4px 2px; }
+.rt td { text-align: center; padding: 5px 2px; background: rgba(0,0,0,.22); }
+.rt td:first-child { border-radius: 8px 0 0 8px; font-family: var(--display); }
+.rt td:last-child { border-radius: 0 8px 8px 0; color: #ffd36b; }
+.rt tr.me td { background: var(--candy); color: var(--line); }
+.rt-note { font-size: 12.5px !important; line-height: 1.5; }
+.rt-note b { color: #fff; }
+
+/* ---------- 뽑기·합성 연출 (.gx) ---------- */
+.gx { position: absolute; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px; overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #3a2a98, #120c30 70%); color: #fff; }
+.gx-rays { position: absolute; left: 50%; top: 42%; width: 900px; height: 900px; margin: -450px 0 0 -450px; opacity: .25; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.5) 0deg 8deg, transparent 8deg 24deg); animation: gxspin 9s linear infinite;
+  -webkit-mask: radial-gradient(circle, #000 0%, transparent 60%); mask: radial-gradient(circle, #000 0%, transparent 60%); }
+.gx.tease .gx-rays, .gx.burst .gx-rays { opacity: .55; background: repeating-conic-gradient(from 0deg, var(--bc) 0deg 8deg, transparent 8deg 24deg); }
+@keyframes gxspin { to { transform: rotate(360deg); } }
+.gx-stage { position: relative; height: 220px; display: grid; place-items: center; }
+.gx-box { width: 170px; height: 170px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, rgba(255,255,255,.28), rgba(255,255,255,0) 70%); animation: gxshake .5s ease-in-out infinite; }
+.gx-lid { font-size: 120px; filter: drop-shadow(0 8px 0 rgba(0,0,0,.35)); }
+.gx.tease .gx-box { animation-duration: .22s; background: radial-gradient(circle, var(--bc), rgba(255,255,255,0) 70%); }
+@keyframes gxshake { 0%,100% { transform: rotate(0) scale(1); } 25% { transform: rotate(-9deg) scale(1.04); } 75% { transform: rotate(9deg) scale(1.04); } }
+.gx.burst .gx-box, .gx.burst .gx-fuse { animation: gxpop .28s ease-in forwards; }
+@keyframes gxpop { to { transform: scale(2.2); opacity: 0; } }
+.gx.burst::after { content: ''; position: absolute; inset: 0; background: #fff; animation: gxflash .45s ease-out forwards; pointer-events: none; }
+.gx.legend.burst::after { background: radial-gradient(circle, #fff, var(--bc)); }
+@keyframes gxflash { from { opacity: .95; } to { opacity: 0; } }
+/* 합성: 재료 3개가 가운데로 모임 */
+.gx-fuse { position: relative; width: 220px; height: 220px; }
+.gx-mat { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px; display: grid; place-items: center; font-size: 34px; border-radius: 18px; background: var(--well); border: 3px solid var(--gc); box-shadow: 0 0 14px var(--gc); animation: gxmerge 1s ease-in forwards; }
+.gx-mat.m0 { --a: -90deg; } .gx-mat.m1 { --a: 30deg; } .gx-mat.m2 { --a: 150deg; }
+@keyframes gxmerge { 0% { transform: rotate(var(--a)) translateX(84px) rotate(calc(-1 * var(--a))); } 70% { transform: rotate(calc(var(--a) + 240deg)) translateX(30px) rotate(calc(-1 * var(--a) - 240deg)) scale(.8); } 100% { transform: rotate(calc(var(--a) + 360deg)) translateX(0) scale(.3); opacity: .2; } }
+.gx-core { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; background: #fff; box-shadow: 0 0 30px 12px var(--bc); animation: gxcore 1s ease-in forwards; }
+@keyframes gxcore { from { transform: scale(.2); opacity: .3; } to { transform: scale(2.6); opacity: 1; } }
+/* 카드 */
+.gx-cards { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; max-width: 440px; }
+.gx-cards.n1 { grid-template-columns: 170px; justify-content: center; }
+.gx-cards.n2, .gx-cards.n3, .gx-cards.n4 { grid-template-columns: repeat(2, 120px); justify-content: center; }
+.gx-card { perspective: 600px; aspect-ratio: 3 / 4.2; animation: gxin .3s ease-out backwards; }
+.gx-cards.n1 .gx-card { aspect-ratio: 3 / 4; }
+@keyframes gxin { from { transform: translateY(30px) scale(.6); opacity: 0; } }
+.gx-in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3,1.5,.5,1); }
+.gx-card.open .gx-in { transform: rotateY(180deg); }
+.gx-back, .gx-front { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 3px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.gx-back { background: repeating-linear-gradient(45deg, #4a38a8 0 8px, #3b2b8f 8px 16px); font-family: var(--display); font-size: 28px; color: rgba(255,255,255,.5); box-shadow: 0 4px 0 var(--line); }
+.gx-front { transform: rotateY(180deg); background: linear-gradient(#ffffff22, #00000033), var(--well); box-shadow: 0 4px 0 var(--line), 0 0 0 3px var(--gc) inset, 0 0 18px var(--gc); padding: 4px; gap: 2px; text-align: center; }
+.gx-card.g3 .gx-front { background: radial-gradient(circle at 50% 30%, #ffe27a, #c77f00); }
+.gx-card.g4 .gx-front { background: linear-gradient(135deg, #ff4f8e, #ffc61a, #3ee0b0, #2f9bff, #8d5cff); }
+.gx-card.g3.open, .gx-card.g4.open { animation: gxwow .6s ease-out; }
+@keyframes gxwow { 30% { transform: scale(1.18) rotate(-4deg); } 60% { transform: scale(.96) rotate(2deg); } }
+.gx-ic { font-size: 34px; line-height: 1; }
+.gx-cards.n1 .gx-ic { font-size: 70px; }
+.gx-nm { font-size: 11px; line-height: 1.15; word-break: keep-all; color: #fff; text-shadow: 0 1px 0 var(--line); }
+.gx-cards.n1 .gx-nm { font-size: 17px; font-family: var(--display); }
+.gx-front .gtag { font-size: 10px; }
+.gx-front em { font-style: normal; font-size: 10px; color: var(--line); background: var(--candy); border-radius: 999px; padding: 0 6px; }
+.gx-msg { margin-top: 16px; text-align: center; font-size: 16px; line-height: 1.5; }
+.gx-msg b { color: var(--candy); }
+.gx-btns { display: flex; gap: 8px; width: 100%; max-width: 340px; margin-top: 16px; }
+.gx-btns .btn-big { flex: 1.3; }
+.gx-btns .btn-sub { flex: 1; font-family: var(--display); }
+.gx-btns .btn-sub:disabled { filter: grayscale(1) brightness(.7); }
+.gx-skip { position: absolute; bottom: 18px; font-size: 13px; color: var(--soft); opacity: .8; }
+.gx [hidden] { display: none !important; }
+@media (max-width: 370px) { .gx-cards { gap: 5px; } .gx-ic { font-size: 28px; } }
+@media (prefers-reduced-motion: reduce) { .gx-rays, .gx-box { animation: none; } }

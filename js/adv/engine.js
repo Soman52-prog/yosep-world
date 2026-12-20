@@ -31,10 +31,27 @@
   const statCost = (k, l) => Math.ceil(STATS[k].base * Math.pow(STATS[k].g, l));
 
   // 장비: 등급별 기본 보너스(%), 강화 +1마다 기본의 15%씩 더
-  const GRADE_BASE = [0.15, 0.4, 0.9, 2];
-  const GRADE_RATE = [0.70, 0.22, 0.07, 0.01];
-  const ENH_COST = [1, 2, 3, 5];          // 강화석: ENH_COST[등급] × (현재+1)
-  const DISMANTLE = [1, 3, 8, 20];
+  // 등급: 0 일반 · 1 희귀 · 2 영웅 · 3 전설 · 4 신화(뽑기로는 안 나오고 전설 3개 합성으로만)
+  const GRADE_BASE = [0.15, 0.4, 0.9, 2, 4.2];
+  const ENH_COST = [1, 2, 3, 5, 8];       // 강화석: ENH_COST[등급] × (현재+1)
+  const DISMANTLE = [1, 3, 8, 20, 50];
+  // 뽑기 레벨: 누적 뽑기 횟수가 기준을 넘으면 레벨업 → 좋은 등급 확률이 오름
+  const GACHA_LV = [0, 10, 30, 60, 100, 150, 220, 300, 400, 520];   // Lv.1~10 시작 횟수
+  const GACHA_RATE = [                                               // [일반, 희귀, 영웅, 전설]
+    [0.700, 0.220, 0.070, 0.010], [0.660, 0.240, 0.085, 0.015], [0.620, 0.260, 0.100, 0.020],
+    [0.580, 0.270, 0.120, 0.030], [0.540, 0.280, 0.140, 0.040], [0.500, 0.290, 0.160, 0.050],
+    [0.460, 0.300, 0.180, 0.060], [0.420, 0.310, 0.200, 0.070], [0.380, 0.320, 0.220, 0.080],
+    [0.340, 0.330, 0.240, 0.090]
+  ];
+  const GRADE_RATE = GACHA_RATE[0];
+  const FUSE_N = 3;                       // 같은 부위·같은 등급 3개 → 한 등급 위
+  function gachaLevel(s) {
+    const n = (s.gacha && s.gacha.pulls) || 0;
+    let lv = 1;
+    for (let i = 0; i < GACHA_LV.length; i++) if (n >= GACHA_LV[i]) lv = i + 1;
+    const next = GACHA_LV[lv] != null ? GACHA_LV[lv] : null;
+    return { lv, pulls: n, from: GACHA_LV[lv - 1], next, rates: GACHA_RATE[lv - 1], max: lv >= GACHA_LV.length };
+  }
   const PLUS_MAX = 10;
   const SLOTS = ['weapon', 'armor', 'shoes'];
   const gearBonus = (it) => (it ? GRADE_BASE[it.grade] * (1 + 0.15 * it.plus) : 0);
@@ -61,7 +78,8 @@
       stage: 1, maxClear: 0, farm: false, failPower: 0,
       b: null, last: now || 0,
       day: null, week: null, ach: {},
-      cnt: { plays: 0, played: {}, hard: 0, multi: 0, best: 0, legend: 0, plus10: 0, kills: 0 }
+      gacha: { pulls: 0 },
+      cnt: { plays: 0, played: {}, hard: 0, multi: 0, best: 0, legend: 0, plus10: 0, kills: 0, fuse: 0, myth: 0 }
     };
     startStage(s);
     return s;
@@ -73,6 +91,7 @@
     for (const k in d.lv) if (typeof s.lv[k] !== 'number') s.lv[k] = 0;
     for (const k in d.cnt) if (s.cnt[k] === undefined) s.cnt[k] = d.cnt[k];
     for (const k of SLOTS) if (s.gear[k] === undefined) s.gear[k] = null;
+    if (!s.gacha || typeof s.gacha.pulls !== 'number') s.gacha = { pulls: 0 };
     if (!s.b) startStage(s);
     return s;
   }
@@ -224,20 +243,59 @@
     if (s.tickets < 1) return { err: 'ticket' };
     if (s.inv.length >= N.invMax) return { err: 'full' };
     s.tickets--;
+    const before = gachaLevel(s).lv;
+    const rates = gachaLevel(s).rates;
+    s.gacha.pulls++;
     let r = rnd(), grade = 0;
     let acc = 0;
-    for (let g = 0; g < GRADE_RATE.length; g++) { acc += GRADE_RATE[g]; if (r < acc) { grade = g; break; } grade = g; }
+    for (let g = 0; g < rates.length; g++) { acc += rates[g]; if (r < acc) { grade = g; break; } grade = g; }
     const slot = SLOTS[Math.floor(rnd() * SLOTS.length)];
-    const names = DATA.gear[slot].names;
-    const nameIdx = Math.min(names.length - 1, grade * 2 + Math.floor(rnd() * 2));
-    const it = { id: s.nextId++, slot, grade, plus: 0, name: names[nameIdx] };
+    const it = makeItem(s, slot, grade, rnd);
     s.inv.push(it);
     if (grade === 3) s.cnt.legend++;
+    const lvUp = gachaLevel(s).lv > before ? gachaLevel(s).lv : 0;
     // 빈 칸이거나 지금 것보다 좋으면 바로 장착
     const cur = equipped(s, slot);
     let equippedNow = false;
     if (!cur || gearBonus(it) > gearBonus(cur)) { s.gear[slot] = it.id; equippedNow = true; }
-    return { item: it, equipped: equippedNow };
+    return { item: it, equipped: equippedNow, lvUp };
+  }
+  function makeItem(s, slot, grade, rnd) {
+    rnd = rnd || Math.random;
+    const g = DATA.gear[slot];
+    const name = grade >= 4 ? g.myth : g.names[Math.min(g.names.length - 1, grade * 2 + Math.floor(rnd() * 2))];
+    return { id: s.nextId++, slot, grade, plus: 0, name };
+  }
+  // ---------- 합성 ----------
+  // 같은 부위·같은 등급, 장착 안 한 것 3개 → 한 등급 위 1개 (+0). 넣은 장비 강화에 쓴 강화석은 절반 돌려줌
+  const isEquipped = (s, id) => SLOTS.some((k) => s.gear[k] === id);
+  function fusable(s, slot, grade) {
+    return s.inv.filter((x) => x.slot === slot && x.grade === grade && !isEquipped(s, x.id)).sort((a, b) => a.plus - b.plus);
+  }
+  function fuse(s, slot, grade, rnd) {
+    if (grade >= 4) return null;
+    const pool = fusable(s, slot, grade);
+    if (pool.length < FUSE_N) return null;
+    const used = pool.slice(0, FUSE_N);
+    let refund = 0;
+    for (const it of used) refund += dismantleValue(it) - DISMANTLE[it.grade];
+    s.inv = s.inv.filter((x) => !used.includes(x));
+    const it = makeItem(s, slot, grade + 1, rnd);
+    s.inv.push(it);
+    s.stones += refund;
+    s.cnt.fuse = (s.cnt.fuse || 0) + 1;
+    if (it.grade === 3) s.cnt.legend++;
+    if (it.grade === 4) s.cnt.myth = (s.cnt.myth || 0) + 1;
+    const cur = equipped(s, slot);
+    let equippedNow = false;
+    if (!cur || gearBonus(it) > gearBonus(cur)) { s.gear[slot] = it.id; equippedNow = true; }
+    return { item: it, used, refund, equipped: equippedNow };
+  }
+  // 되는 것 전부 합성 (낮은 등급부터, 결과가 또 3개가 되면 계속)
+  function fuseAll(s, rnd) {
+    const out = [];
+    for (let g = 0; g < 4; g++) for (const slot of SLOTS) { let r; while ((r = fuse(s, slot, g, rnd))) out.push(r); }
+    return out;
   }
   function equip(s, id) {
     const it = item(s, id);
@@ -408,7 +466,10 @@
     { id: 's50', txt: '스테이지 50 클리어', ok: (s) => s.maxClear >= 50, r: { tickets: 6, stones: 20 } },
     { id: 's100', txt: '스테이지 100 클리어', ok: (s) => s.maxClear >= 100, r: { tickets: 10, stones: 40 } },
     { id: 'legend', txt: '전설 장비 뽑기', ok: (s) => s.cnt.legend >= 1, r: { stones: 20 } },
-    { id: 'plus10', txt: '장비 +10 만들기', ok: (s) => s.cnt.plus10 >= 1, r: { tickets: 5 } }
+    { id: 'plus10', txt: '장비 +10 만들기', ok: (s) => s.cnt.plus10 >= 1, r: { tickets: 5 } },
+    { id: 'fuse1', txt: '처음 합성하기', ok: (s) => (s.cnt.fuse || 0) >= 1, r: { tickets: 2 } },
+    { id: 'glv5', txt: '뽑기 Lv.5 달성', ok: (s) => gachaLevel(s).lv >= 5, r: { tickets: 5, stones: 20 } },
+    { id: 'myth', txt: '🌈 신화 장비 만들기', ok: (s) => (s.cnt.myth || 0) >= 1, r: { tickets: 10, stones: 50 } }
   ];
   function achList(s, soloCount) {
     return ACH.map((a) => ({ id: a.id, txt: a.txt, r: a.r, done: !!a.ok(s, soloCount || 12), cl: !!s.ach[a.id] }));
@@ -429,7 +490,8 @@
   }
 
   const Engine = {
-    N, STATS, SLOTS, GRADE_BASE, GRADE_RATE, PLUS_MAX, REWARD, DATA,
+    N, STATS, SLOTS, GRADE_BASE, GRADE_RATE, GACHA_LV, GACHA_RATE, FUSE_N, PLUS_MAX, REWARD, DATA,
+    gachaLevel, fusable, fuse, fuseAll, isEquipped,
     newState, fix, stats, power, statCost, upgrade, enemyOf, isBoss, coinPerKill,
     step, challenge, offline, roll, equip, enhance, enhanceCost, dismantle, dismantleLow, dismantleValue,
     gearBonus, equipped, item, dayKey, weekKey, refresh, onGame, onMulti, claim, achList, claimAch, claimable, rngFrom
