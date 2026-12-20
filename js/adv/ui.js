@@ -24,8 +24,7 @@
   const soloCount = () => soloGames().length || 12;
 
   let st = null, ready = false, panel = 'up', lastTick = 0, offlineMsg = null;
-  const fx = [];               // 데미지 숫자 등
-  let hitAnim = 0, hurtAnim = 0, clearAnim = 0, imgs = {};
+  let imgs = {};
   const HERO = { idle: 'smug_filter', hurt: 'squish_hands', win: 'river_cheer' };
 
   // ---------- 시작 ----------
@@ -60,17 +59,16 @@
 
   function onEvent(e) {
     const vis = isActive();
-    if (e.t === 'hit') { hitAnim = 1; if (vis) fx.push({ x: 0.68 + Math.random() * 0.12, y: 0.35, txt: num(e.dmg), crit: e.crit, life: 0.8 }); }
-    else if (e.t === 'hurt') { hurtAnim = 1; if (vis) fx.push({ x: 0.22, y: 0.4, txt: '-' + num(e.dmg), hurt: true, life: 0.7 }); }
-    else if (e.t === 'kill') { if (vis) { fx.push({ x: 0.72, y: 0.55, txt: '💰+' + num(e.coins), coin: true, life: 1 }); topBar(); } }
-    else if (e.t === 'clear') {
-      clearAnim = 1.2;
-      if (vis) { Sound.good(); if (e.stage % 10 === 0) { Sound.win(); Kit.pop($('#screen-adv'), $('#screen-adv').clientWidth / 2, 170, `👑 보스 격파! 스테이지 ${e.stage}`, { size: 24, color: '#ffd84d', dur: 1500 }); } topBar(); }
-      badge();
-    } else if (e.t === 'fail') {
-      if (vis) { Sound.bad(); Kit.shake($('.adv-battle')); Kit.pop($('#screen-adv'), $('#screen-adv').clientWidth / 2, 170, e.why === 'time' ? '⏰ 시간 초과… 더 강해져서 오자!' : '💫 쓰러졌다… 더 강해져서 오자!', { size: 18, color: '#ff8a8a', dur: 1800 }); topBar(); }
-    } else if (e.t === 'retry') { if (vis) { Kit.pop($('#screen-adv'), $('#screen-adv').clientWidth / 2, 170, '🔥 강해졌다! 다시 도전!', { size: 20, color: '#7cf08a', dur: 1400 }); topBar(); } }
+    if (vis && window.AdvBattle) {
+      const en = E.enemyOf(st.stage, st.b.idx);
+      AdvBattle.event(e, { num, icon: lastIcon || en.icon });
+    }
+    if (e.t === 'kill') { if (vis) topBar(); }
+    else if (e.t === 'clear') { if (vis) { Sound.good(); if (e.stage % 10 === 0) Sound.win(); topBar(); } badge(); }
+    else if (e.t === 'fail') { if (vis) { Sound.bad(); topBar(); } }
+    else if (e.t === 'retry') { if (vis) topBar(); }
   }
+  let lastIcon = null;
 
   // ---------- 화면 ----------
   const isActive = () => { const el = $('#screen-adv'); return el && el.classList.contains('active'); };
@@ -271,7 +269,7 @@
     renderPanel(); topBar();
   }
 
-  // ---------- 전투 그리기 ----------
+  // ---------- 전투 그리기 (battle.js) ----------
   let view = null;
   function ensureView() {
     const host = $('#adv-canvas-host');
@@ -279,64 +277,19 @@
     if (!view) view = Kit.canvas(host);
     return view;
   }
-  const ZONE_BG = [['#ffe9b0', '#ffc8d6'], ['#c9ecff', '#9fd2ff'], ['#e6dcff', '#c8b6ff'], ['#d8f5d0', '#a8e39a'], ['#ffe0c8', '#ffb38a'], ['#d6d6e8', '#a9a9c9']];
   Kit.loop((dt) => {
-    if (!ready || !isActive()) return;
+    if (!ready || !isActive() || !window.AdvBattle) return;
     const v = ensureView();
     if (!v) return;
-    const c = v.ctx, w = v.w, h = v.h;
-    hitAnim = Math.max(0, hitAnim - dt * 6); hurtAnim = Math.max(0, hurtAnim - dt * 4); clearAnim = Math.max(0, clearAnim - dt);
-    const zi = Math.floor((st.stage - 1) / E.N.bossEvery) % ZONE_BG.length;
-    const g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, ZONE_BG[zi][0]); g.addColorStop(1, ZONE_BG[zi][1]);
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.fillStyle = 'rgba(43,33,64,.12)'; c.fillRect(0, h * 0.78, w, h * 0.22);
     const t = E.stats(st), b = st.b, en = E.enemyOf(st.stage, b.idx);
-    // 요셉
-    const hx = w * 0.24 + hitAnim * 16, hy = h * 0.55, hs = Math.min(110, h * 0.5);
-    const face = hurtAnim > 0.5 ? HERO.hurt : clearAnim > 0 ? HERO.win : HERO.idle;
-    c.save(); c.globalAlpha = 0.2; c.fillStyle = '#000'; c.beginPath(); c.ellipse(hx, h * 0.8, hs * 0.4, 8, 0, 0, Math.PI * 2); c.fill(); c.restore();
-    Kit.drawFace(c, imgs[face], hx, hy - Math.abs(Math.sin(Date.now() / 260)) * 6, hs, hitAnim * 0.15);
-    // 적
-    const ex = w * 0.74 - hitAnim * 6, ey = h * 0.55, es = en.boss ? hs * 1.3 : hs * 0.9;
-    c.save(); c.globalAlpha = 0.2; c.fillStyle = '#000'; c.beginPath(); c.ellipse(ex, h * 0.8, es * 0.4, 8, 0, 0, Math.PI * 2); c.fill(); c.restore();
-    c.save(); c.translate(ex, ey + Math.sin(Date.now() / 300) * 4); if (hitAnim > 0.5) c.rotate(0.12);
-    c.font = `${es}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(en.icon, 0, 0); c.restore();
-    // 이름·체력바
-    const bar = (x, y, bw, frac, col) => {
-      c.fillStyle = 'rgba(43,33,64,.85)'; c.fillRect(x - bw / 2 - 2, y - 2, bw + 4, 12);
-      c.fillStyle = '#fff'; c.fillRect(x - bw / 2, y, bw, 8);
-      c.fillStyle = col; c.fillRect(x - bw / 2, y, bw * Math.max(0, Math.min(1, frac)), 8);
-    };
-    bar(hx, h * 0.14, w * 0.3, b.php / t.hp, '#5fd068');
-    bar(ex, h * 0.14, w * 0.3, b.ehp / en.hp, en.boss ? '#ff5c8a' : '#ff9f1c');
-    c.font = '800 13px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#2b2140';
-    c.fillText(`${nick() || '요셉'}`, hx, h * 0.1);
-    c.fillText(`${en.boss ? '👑 ' : ''}${en.name}`, ex, h * 0.1);
-    // 진행 점 / 보스 시간
-    if (en.boss) {
-      c.fillStyle = b.bt < 8 ? '#e8454f' : '#2b2140'; c.font = '900 16px sans-serif';
-      c.fillText(`⏱ ${Math.max(0, b.bt).toFixed(1)}초`, w / 2, h * 0.92);
-    } else {
-      for (let i = 0; i < E.N.perStage; i++) {
-        c.beginPath(); c.arc(w / 2 + (i - 4.5) * 14, h * 0.92, 4.5, 0, Math.PI * 2);
-        c.fillStyle = i < b.idx ? '#2b2140' : 'rgba(43,33,64,.25)'; c.fill();
-      }
-    }
-    // 떠오르는 숫자
-    for (let i = fx.length - 1; i >= 0; i--) {
-      const f = fx[i]; f.life -= dt; f.y -= dt * 0.18;
-      if (f.life <= 0) { fx.splice(i, 1); continue; }
-      c.globalAlpha = Math.min(1, f.life * 2);
-      c.font = `900 ${f.crit ? 24 : f.coin ? 15 : 17}px sans-serif`;
-      c.lineWidth = 4; c.strokeStyle = '#2b2140';
-      c.strokeText(f.txt, f.x * w, f.y * h);
-      c.fillStyle = f.hurt ? '#ff6b6b' : f.crit ? '#ffd84d' : f.coin ? '#ffe27a' : '#fff';
-      c.fillText(f.txt, f.x * w, f.y * h);
-      c.globalAlpha = 1;
-    }
-    if (fx.length > 40) fx.splice(0, fx.length - 40);
+    lastIcon = en.icon;
+    const w = E.equipped(st, 'weapon');
+    AdvBattle.draw(v.ctx, v.w, v.h, dt, {
+      zone: Math.floor((st.stage - 1) / E.N.bossEvery), stage: st.stage, idx: b.idx, perStage: E.N.perStage,
+      boss: en.boss, icon: en.icon, name: en.name, eFrac: Math.max(0, b.ehp / en.hp), pFrac: Math.max(0, b.php / t.hp), bossT: b.bt,
+      hero: { idle: imgs[HERO.idle], hurt: imgs[HERO.hurt], win: imgs[HERO.win] }, nick: nick() || '요셉',
+      weapon: w ? D.gear.weapon.icon : null, num
+    });
   });
 
   // ---------- 미니게임 연결 ----------

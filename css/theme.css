@@ -1,0 +1,241 @@
+/* ============ 백요셉 월드 v3 테마: "밤 오락실" ============
+   진한 포도색 배경 + 사탕처럼 반짝이는 버튼·카드 + 굵은 게임 글씨.
+   style.css 뒤에 불러와서 덮어씀. 게임 화면 안쪽(캔버스·미니게임 배경)은 건드리지 않음.
+   배경이 원래 어두워서 삼성 인터넷 강제 다크에도 거의 안 바뀜 → 다크/라이트 구분 없이 한 가지. */
+:root {
+  --night: #1d1446;      /* 배경 */
+  --night2: #2a1d68;     /* 배경 빛 */
+  --panel: #382a86;      /* 판(모달·목록) */
+  --panel2: #4a3aa8;     /* 판 위 강조 */
+  --well: #241a5c;       /* 판 안의 움푹한 칸 */
+  --line: #110a2c;       /* 테두리·그림자 */
+  --txt: #ffffff;
+  --soft: #cbc2ff;       /* 보조 글자 */
+  --candy: #ffc61a;      /* 주 버튼 */
+  --candy-d: #e09a00;
+  --berry: #ff4f8e;
+  --sky: #2f9bff;
+  --mint: #1fc07a;
+  --tang: #ff8a1e;
+  --grape: #8d5cff;
+  --teal: #12b3ab;
+  --ink: #110a2c;
+  --yellow: #ffc61a;
+  --pink: #ff4f8e;
+  --tab-h: 70px;
+  --gloss: linear-gradient(rgba(255,255,255,.32), rgba(255,255,255,.08) 46%, rgba(0,0,0,0) 47%, rgba(0,0,0,.06));
+  --display: "Black Han Sans", "Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+html, body { background: #120c30; }
+body { font-family: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; }
+#app { background: var(--night); box-shadow: 0 0 0 100vmax #120c30; }
+
+/* 어두운 판 위 글자는 흰색 (게임 화면 안쪽은 원래 색 유지) */
+#screen-menu, #screen-rank, #screen-adv, #tabbar, .modal, .result, .mp-lobby, .mp-over { color: var(--txt); --ink: var(--line); }
+
+/* 배경: 위쪽에 무대 조명 + 아주 옅은 점무늬 */
+#screen-menu, #screen-rank, #screen-adv {
+  background:
+    radial-gradient(120% 60% at 50% -10%, #5a3fd6 0%, rgba(90,63,214,0) 60%),
+    radial-gradient(rgba(255,255,255,.07) 1.4px, transparent 1.8px) 0 0 / 22px 22px,
+    var(--night);
+}
+
+/* ---------- 공통 버튼: 사탕 ---------- */
+.btn-big, .btn-sub, .adv-buy, .adv-claim, .mode-tabs button, .adv-tabs button, .rank-tabs button, .rank-mode-sw button, .icon-btn, .nick-chip, .quit {
+  font-family: var(--display); letter-spacing: .2px;
+  border: 3px solid var(--line) !important;
+  transition: transform .06s, box-shadow .06s;
+}
+.btn-big {
+  background: var(--gloss), var(--candy); color: var(--line); -webkit-text-stroke: 0;
+  border-radius: 18px; box-shadow: 0 6px 0 var(--line), inset 0 -4px 0 rgba(0,0,0,.14); font-size: 22px; padding: 13px;
+}
+.btn-big:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--line), inset 0 -2px 0 rgba(0,0,0,.14); }
+.btn-big:disabled { filter: grayscale(.7) brightness(.8); }
+.btn-sub {
+  background: var(--gloss), var(--sky); color: #fff;
+  border-radius: 16px; box-shadow: 0 5px 0 var(--line), inset 0 -4px 0 rgba(0,0,0,.16);
+  text-shadow: 0 2px 0 rgba(0,0,0,.25);
+}
+.btn-sub:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--line); }
+.btn-ghost { color: var(--soft); opacity: 1; font-size: 15px; }
+.icon-btn { background: var(--gloss), var(--panel2); color: #fff; box-shadow: 0 4px 0 var(--line); }
+.quit { background: var(--gloss), #fff; color: var(--line); box-shadow: 0 3px 0 var(--line); }
+
+/* 굵은 흰 글씨 + 검은 테두리 (제목용) */
+.title, .res-title, .res-score, .mp-code, .modal-card h3, .adv-stage, .sec-title, #screen-rank h2, .rank-title {
+  font-family: var(--display);
+}
+
+/* ---------- 하단 탭 ---------- */
+#tabbar {
+  background: linear-gradient(#2f2276, #231a5e); border-top: 3px solid var(--line);
+  box-shadow: 0 -6px 18px rgba(0,0,0,.35); gap: 6px; padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+}
+#tabbar button { opacity: 1; color: var(--soft); font-family: var(--display); font-size: 14px; border-radius: 16px; transition: transform .1s; }
+#tabbar button span { font-size: 24px; filter: grayscale(.6) brightness(.9); transition: transform .15s; }
+#tabbar button.active { background: var(--gloss), var(--candy); color: var(--line); border: 3px solid var(--line); box-shadow: 0 4px 0 var(--line); transform: translateY(-6px); }
+#tabbar button.active span { filter: none; transform: scale(1.15); }
+.tab-dot { background: var(--berry) !important; border-color: var(--line) !important; }
+
+/* ---------- 메뉴 머리 ---------- */
+.hero { padding: 18px 16px 6px; }
+.logo-face { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 6px 0 rgba(0,0,0,.35)); }
+.title { color: #fff; -webkit-text-stroke: 7px var(--line); paint-order: stroke fill; text-shadow: 0 6px 0 var(--line); font-size: 44px; letter-spacing: 0; }
+.title span:last-child { color: var(--candy); }
+.nick-chip { background: rgba(255,255,255,.12); color: #fff; box-shadow: 0 3px 0 var(--line); border-radius: 999px; font-size: 15px; }
+.nick-chip b { color: var(--candy); }
+.install-chip { background: var(--gloss), var(--mint) !important; color: #fff !important; }
+.foot { color: var(--soft); opacity: .8; }
+
+/* 혼자/같이 고르기: 홈이 파인 선택 막대 */
+.mode-tabs { background: transparent; padding: 10px 14px 6px; }
+.mode-tabs::before { content: ''; position: absolute; inset: 8px 12px 4px; background: rgba(0,0,0,.28); border-radius: 22px; box-shadow: inset 0 3px 0 rgba(0,0,0,.25); z-index: -1; }
+.mode-tabs { isolation: isolate; }
+#screen-menu .mode-tabs { background: linear-gradient(var(--night) 70%, rgba(29,20,70,0)); }
+.mode-tabs button { background: transparent; color: var(--soft); border-color: transparent !important; box-shadow: none; font-size: 18px; }
+.mode-tabs button.active { background: var(--gloss), var(--candy); color: var(--line); border-color: var(--line) !important; box-shadow: 0 4px 0 var(--line); transform: none; }
+.mode-tabs button small, .mode-tabs button.active small { background: var(--line); color: #fff; font-family: "Jua", sans-serif; }
+
+/* ---------- 게임 카드: 얼굴 스티커가 위로 튀어나옴 ---------- */
+.game-grid { gap: 40px 12px; padding: 34px 14px 8px; }
+.gcard {
+  padding: 54px 8px 12px; border: 3px solid var(--line); border-radius: 20px;
+  box-shadow: 0 6px 0 var(--line), inset 0 -5px 0 rgba(0,0,0,.14);
+  color: #fff; overflow: visible;
+}
+.gcard.c0 { background: var(--gloss), #ff4f8e; } .gcard.c1 { background: var(--gloss), #2f8fff; } .gcard.c2 { background: var(--gloss), #19b46e; }
+.gcard.c3 { background: var(--gloss), #ff861a; } .gcard.c4 { background: var(--gloss), #8d5cff; } .gcard.c5 { background: var(--gloss), #10aaa3; }
+.gcard:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--line); }
+.gcard .thumb {
+  position: absolute; top: -34px; left: 50%; width: 82px; height: 82px; margin-left: -41px;
+  border-radius: 50%; box-shadow: 0 0 0 3px var(--line), 0 5px 0 3px var(--line);
+}
+.gcard:hover .thumb { transform: rotate(-6deg) scale(1.05); }
+.gcard b { font-family: var(--display); font-size: 21px; -webkit-text-stroke: 4px var(--line); paint-order: stroke fill; text-shadow: 0 3px 0 var(--line); font-weight: normal; }
+.gcard .desc { opacity: .95; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.25); }
+.gcard .rec { color: #fff; }
+.gcard .rec.top { background: rgba(17,10,44,.38); border-radius: 999px; padding: 2px 9px; }
+.gcard .rec em { color: var(--candy); }
+.gcard .new { top: -40px; right: -4px; background: var(--candy); color: var(--line); font-family: var(--display); border: 3px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+.gcard.join-any { background: rgba(255,255,255,.06); border-style: dashed; box-shadow: none; }
+.gcard .code-ic { position: absolute; top: -34px; left: 50%; margin-left: -41px; width: 82px; height: 82px; display: grid; place-items: center; background: var(--panel2); border-radius: 50%; box-shadow: 0 0 0 3px var(--line), 0 5px 0 3px var(--line); }
+
+/* ---------- 모달·설명창 ---------- */
+.modal { background: rgba(10,6,30,.72); }
+.modal-card, .result-card, .mp-over {
+  background: linear-gradient(#4636a6, #34277f); color: #fff;
+  border: 4px solid var(--line); border-radius: 26px;
+  box-shadow: 0 9px 0 var(--line), inset 0 3px 0 rgba(255,255,255,.18);
+}
+.modal-card h3 { font-size: 26px; font-weight: normal; -webkit-text-stroke: 5px var(--line); paint-order: stroke fill; text-shadow: 0 4px 0 var(--line); }
+.modal-card p { color: var(--soft); opacity: 1; }
+.modal-card img { border-radius: 50%; box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--line); }
+.modal-card input, .restore-form input, .mp-code-in {
+  background: var(--well); color: #fff; border: 3px solid var(--line); box-shadow: inset 0 3px 0 rgba(0,0,0,.3);
+}
+.modal-card input::placeholder, .restore-form input::placeholder { color: rgba(203,194,255,.6); }
+.howto-goal { color: var(--candy); }
+.howto-sec { background: var(--well); border: 3px solid var(--line); box-shadow: inset 0 3px 0 rgba(0,0,0,.25); color: #fff; }
+.howto-sec b { color: var(--candy); }
+.howto-sec.hard { background: #5a1838; border-color: var(--line); }
+.howto-sec.hard b { color: #ff9ab8; }
+.howto-hard { background: var(--gloss), var(--berry) !important; color: #fff !important; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.howto-btns .btn-big small { font-family: "Jua", sans-serif; }
+.my-code { background: var(--well); color: var(--candy); border-color: var(--soft); }
+.btn-link { color: #9fd0ff; }
+.r-err, .mp-err { color: #ff8fb0; }
+
+/* ---------- 결과 화면 ---------- */
+.result { background: rgba(10,6,30,.8); }
+.result-card.best { background: linear-gradient(#6a4be0, #34277f); }
+.res-face { border-radius: 50%; box-shadow: 0 0 0 5px #fff, 0 0 0 8px var(--line); }
+.res-title { color: var(--candy); -webkit-text-stroke: 5px var(--line); text-shadow: 0 4px 0 var(--line); font-weight: normal; }
+.res-game { color: var(--soft); opacity: 1; }
+.res-score { color: #fff; -webkit-text-stroke: 7px var(--line); paint-order: stroke fill; text-shadow: 0 6px 0 var(--line); }
+.res-score small { -webkit-text-stroke: 4px var(--line); color: var(--soft); opacity: 1; }
+.res-sub { color: #fff; }
+.res-sub b { color: var(--candy); }
+.res-gap { background: var(--well) !important; color: #fff; }
+.res-adv { background: rgba(255,198,26,.16) !important; border: 2px solid var(--candy) !important; color: #fff; }
+.res-adv b { color: var(--candy); }
+.res-adv-m { color: #ff9ab8 !important; }
+
+/* ---------- 랭킹 ---------- */
+.rank-tabs button { background: rgba(255,255,255,.1); color: var(--soft); box-shadow: none; }
+.rank-tabs button.active { background: var(--gloss), var(--berry); color: #fff; box-shadow: 0 3px 0 var(--line); }
+.rank-mode-sw button { background: rgba(255,255,255,.1); color: var(--soft); }
+.rank-mode-sw button.active { background: var(--gloss), var(--grape); color: #fff; }
+.rank-mode-sw button[data-rh="1"].active { background: var(--gloss), var(--berry); }
+.rank-note, .empty { color: var(--soft); opacity: 1; }
+.row { background: linear-gradient(#41319a, #362987); border: 3px solid var(--line); box-shadow: 0 4px 0 var(--line); color: #fff; }
+.row .no { color: var(--soft); opacity: 1; font-family: var(--display); }
+.row .n { font-family: var(--display); }
+.row .s { color: var(--candy); font-family: var(--display); }
+.row.me { background: var(--gloss), var(--candy); color: var(--line); }
+.row.me .s, .row.me .no { color: var(--line); }
+.pod .pn { color: #fff; font-family: var(--display); }
+.pod .ps { color: var(--candy); }
+.pod.me .pn { background: var(--candy); color: var(--line); border-color: var(--line); }
+.pod .pb { font-family: var(--display); border-color: var(--line); box-shadow: 0 5px 0 var(--line); }
+
+/* ---------- 멀티 대기실 ---------- */
+.mp-lobby { background: radial-gradient(120% 70% at 50% 0%, #6a4be0, #2a1d68 60%, var(--night)); }
+.mp-thumb { border-radius: 50%; box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--line); }
+.mp-code { color: var(--candy); -webkit-text-stroke: 6px var(--line); text-shadow: 0 5px 0 var(--line); }
+.mp-code-label, .mp-note { color: var(--soft); opacity: 1; }
+.mp-players { background: var(--well); border: 3px solid var(--line); box-shadow: inset 0 3px 0 rgba(0,0,0,.25); color: #fff; }
+.mp-p { border-top-color: rgba(255,255,255,.12); }
+.mp-p.me, .mp-over li.me { background: var(--candy); color: var(--line); }
+
+/* ---------- 게임 안 위쪽 칩(점수·시간): 어두운 알약 ---------- */
+.hud-box { background: rgba(17,10,44,.78); color: #fff; border: 3px solid var(--line); box-shadow: 0 3px 0 rgba(0,0,0,.4); font-family: var(--display); }
+.hud-box b { color: var(--candy); }
+.hud-box.x2, .hud-box.pk-streak { background: var(--candy); color: var(--line); }
+.hud-box.x2 b, .hud-box.pk-streak b { color: var(--line); }
+.cd-num { font-family: var(--display); -webkit-text-stroke: 9px var(--line); }
+.countdown { background: rgba(17,10,44,.62); }
+
+/* ---------- 모험 탭 ---------- */
+.adv-stage { color: #fff; font-size: 22px; -webkit-text-stroke: 4px var(--line); paint-order: stroke fill; text-shadow: 0 3px 0 var(--line); }
+.adv-stage b { color: var(--candy); font-size: 28px; }
+.adv-stage small { font-family: "Jua", sans-serif; -webkit-text-stroke: 0; text-shadow: none; background: var(--tang); border: 2px solid var(--line); }
+.adv-zone { color: var(--soft); opacity: 1; }
+.adv-power { background: var(--gloss), var(--berry); color: #fff; border-color: var(--line); font-family: var(--display); box-shadow: 0 3px 0 var(--line); }
+.adv-money span { background: rgba(17,10,44,.5); color: #fff; border-color: var(--line); font-family: var(--display); }
+.adv-battle { border: 4px solid var(--line); border-radius: 22px; box-shadow: 0 6px 0 var(--line), 0 0 0 3px rgba(255,255,255,.08); }
+.adv-challenge { font-family: var(--display); background: var(--gloss), var(--berry); }
+.adv-tabs button { background: rgba(255,255,255,.1); color: var(--soft); box-shadow: none; font-size: 17px; }
+.adv-tabs button.active { background: var(--gloss), var(--candy); color: var(--line); box-shadow: 0 4px 0 var(--line); transform: none; }
+.adv-row, .gslot, .adv-plays, .mrow { background: linear-gradient(#41319a, #362987); color: #fff; border: 3px solid var(--line); box-shadow: 0 4px 0 var(--line); }
+.ar-main b { font-family: var(--display); font-weight: normal; font-size: 18px; }
+.ar-sub, .ar-main small, .adv-tip, .mm small, .mprog { color: var(--soft); opacity: 1; }
+.adv-buy { background: var(--gloss), var(--candy); color: var(--line); box-shadow: 0 4px 0 var(--line), inset 0 -3px 0 rgba(0,0,0,.14); }
+.adv-buy:disabled { background: rgba(255,255,255,.12); color: var(--soft); box-shadow: 0 2px 0 var(--line); opacity: 1; }
+.adv-claim { background: var(--gloss), var(--berry); box-shadow: 0 3px 0 var(--line); }
+.mrow.ready { background: linear-gradient(#7a4bd6, #5a35b8); }
+.mbar { background: rgba(0,0,0,.3); }
+.mbar i { background: linear-gradient(90deg, var(--berry), var(--candy)); }
+.msec { font-family: var(--display); font-weight: normal; color: #fff; }
+.msec small { color: var(--soft); }
+.gcell { background: var(--well); color: #fff; box-shadow: 0 3px 0 var(--line); }
+.gcell.on::after { background: var(--candy); color: var(--line); }
+.ginv-head { color: #fff; }
+.ginv-head .btn-ghost { color: var(--soft); }
+.gacha .btn-big small { font-family: "Jua", sans-serif; }
+.adv-sheet { border-top: 10px solid var(--gc) !important; }
+.adv-sheet h3 { color: #fff; }
+.gr { background: var(--well); color: #fff; }
+.adv-off { color: var(--candy); font-family: var(--display); -webkit-text-stroke: 5px var(--line); paint-order: stroke fill; text-shadow: 0 4px 0 var(--line); }
+.adv-off-st b { color: var(--candy); }
+
+/* 작은 화면: 카드 글자 줄이기 */
+@media (max-width: 360px) {
+  .gcard b { font-size: 18px; }
+  .title { font-size: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-face, .modal-card img, .res-face, .mp-thumb, .pod.p1 .pm { animation: none !important; }
+}
+
